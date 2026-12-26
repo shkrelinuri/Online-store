@@ -2,6 +2,8 @@
 
 A clothing store prototype with a React storefront and an Express API. Customers can browse products, save favourites, fill a cart and pay with Stripe. The store owner can add and remove products.
 
+![Homepage of the store](docs/home.webp)
+
 ## Features
 
 - Product catalogue with stock, sizes and colours stored in MongoDB
