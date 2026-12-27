@@ -1,0 +1,126 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { CATALOG, variantId } from './catalog.js'
+import { memoryStore } from './memory-store.js'
+import { HOLD_MINUTES, createShop, leftOf, priceOrder } from './shop.js'
+
+const address = { recipient: 'Ada Test', line1: 'Rruga 1', city: 'Tirana', postalCode: '1001', country: 'Albania' }
+const open = (options) => { const store = memoryStore({ products: CATALOG }); return { store, shop: createShop(store, options) } }
+const buy = (shop, items, more) => shop.placeOrder({ items, address, email: 'ada@example.com', ...more })
+const coat = { slug: 'long-wool-coat', color: 'Pine', size: 'XS', quantity: 1 }
+const fails = (work, status, words) => assert.rejects(work, (error) => { assert.equal(error.status, status); assert.match(error.message, words); return true })
+
+test('every colour and size of the first products has a stock count', () => {
+  for (const product of CATALOG) for (const color of product.colors) for (const size of product.sizes) assert.ok(Number.isInteger(product.stock[variantId(color.name, size)]), `${product.slug} ${color.name} ${size}`)
+})
+
+test('delivery is free from $150', () => {
+  assert.deepEqual(priceOrder([{ price: 14999, quantity: 1 }]), { subtotal: 14999, shipping: 800, total: 15799 })
+  assert.deepEqual(priceOrder([{ price: 7500, quantity: 2 }]), { subtotal: 15000, shipping: 0, total: 15000 })
+})
+
+test('an order takes stock and keeps the price from the shop', async () => {
+  const { shop } = open()
+  const order = await buy(shop, [{ ...coat, quantity: 2, price: 1 }])
+  assert.equal(order.total, 57800)
+  assert.equal(order.status, 'pending')
+  assert.equal(leftOf(await shop.product(coat.slug), 'Pine', 'XS'), 0)
+})
+
+test('two people can not buy the same last piece', async () => {
+  const { shop } = open()
+  const results = await Promise.allSettled(Array.from({ length: 5 }, () => buy(shop, [coat])))
+  assert.equal(results.filter(({ status }) => status === 'fulfilled').length, 2)
+  assert.equal(leftOf(await shop.product(coat.slug), 'Pine', 'XS'), 0)
+})
+
+test('nothing is taken when one piece is missing', async () => {
+  const { shop } = open()
+  await fails(buy(shop, [{ slug: 'rib-beanie', color: 'Ink', size: 'One size', quantity: 1 }, { ...coat, quantity: 3 }]), 409, /Only 2 left/)
+  assert.equal(leftOf(await shop.product('rib-beanie'), 'Ink', 'One size'), 14)
+  assert.equal(leftOf(await shop.product(coat.slug), 'Pine', 'XS'), 2)
+})
+
+test('the same piece twice in the bag counts together', async () => {
+  const { shop } = open()
+  await fails(buy(shop, [coat, { ...coat, quantity: 2 }]), 409, /Only 2 left/)
+  assert.equal((await buy(shop, [coat, coat])).lines.length, 1)
+})
+
+test('odd numbers and unknown pieces are refused', async () => {
+  const { shop } = open()
+  for (const quantity of [0, -1, 1.5, '2x', null, 11]) await assert.rejects(buy(shop, [{ ...coat, quantity }]), { status: 400 })
+  await fails(buy(shop, [{ ...coat, color: 'Pink' }]), 409, /no longer sold/)
+  await fails(buy(shop, []), 400, /empty/)
+  await assert.rejects(shop.placeOrder({ items: [coat], address: { ...address, city: '' }, email: 'nope' }), (error) => Boolean(error.fields.email))
+})
+
+test('a payment that is reported twice counts once', async () => {
+  const { shop } = open()
+  const { number } = await buy(shop, [coat])
+  await shop.markPaid(number, 'pi_1')
+  const again = await shop.markPaid(number, 'pi_1')
+  assert.deepEqual(again.history.map(({ status }) => status), ['pending', 'paid'])
+})
+
+test('an unpaid order gives its stock back once', async () => {
+  let clock = new Date('2026-12-27T12:00:00Z')
+  const { shop } = open({ now: () => clock })
+  const { number } = await buy(shop, [coat])
+  assert.equal(await shop.dropExpired(), 0)
+  clock = new Date(clock.getTime() + (HOLD_MINUTES + 1) * 60_000)
+  assert.equal(await shop.dropExpired(), 1)
+  await shop.dropUnpaid(number)
+  assert.equal(leftOf(await shop.product(coat.slug), 'Pine', 'XS'), 2)
+  assert.equal((await shop.markPaid(number)).status, 'cancelled')
+})
+
+test('an order moves forward one step at a time', async () => {
+  const { shop } = open()
+  const { number } = await buy(shop, [coat])
+  await fails(shop.setStatus(number, 'shipped'), 409, /can't become/)
+  await shop.markPaid(number)
+  for (const status of ['packed', 'shipped', 'delivered']) assert.equal((await shop.setStatus(number, status)).status, status)
+  await fails(shop.setStatus(number, 'cancelled'), 409, /can't become/)
+})
+
+test('cancelling a paid order puts the pieces back', async () => {
+  const { shop } = open()
+  const { number } = await buy(shop, [coat])
+  await shop.markPaid(number)
+  await shop.setStatus(number, 'cancelled')
+  assert.equal(leftOf(await shop.product(coat.slug), 'Pine', 'XS'), 2)
+  assert.equal((await shop.summary()).sales, 0)
+})
+
+const vest = { name: 'Quilted vest', description: 'Warm.', category: 'Outerwear', garment: 'tank', price: 9900, colors: [{ name: 'Ink', hex: '#23253A' }], sizes: ['M'], stock: { 'ink-m': 3 } }
+
+test('a product the owner adds can be bought', async () => {
+  const { shop } = open()
+  const { slug } = await shop.addProduct(vest)
+  assert.equal((await buy(shop, [{ slug, color: 'Ink', size: 'M', quantity: 1 }])).subtotal, 9900)
+  assert.equal((await shop.addProduct(vest)).slug, 'quilted-vest-2')
+})
+
+test('wrong product details are explained field by field', async () => {
+  const { shop } = open()
+  await assert.rejects(shop.addProduct({ ...vest, name: '', price: 1.5, sizes: ['M', 'm'], colors: [{ name: 'Ink', hex: 'red' }] }), (error) => { assert.deepEqual(Object.keys(error.fields), ['name']); return true })
+  await assert.rejects(shop.addProduct({ ...vest, price: 1.5, sizes: ['M', 'm'], colors: [{ name: 'Ink', hex: 'red' }] }), (error) => { assert.deepEqual(Object.keys(error.fields), ['price', 'colors', 'sizes']); return true })
+})
+
+test('a sale during an edit is not lost', async () => {
+  const { shop } = open()
+  const { slug, stock } = await shop.addProduct(vest)
+  await buy(shop, [{ slug, color: 'Ink', size: 'M', quantity: 2 }])
+  // The owner saw 3 and adds 5 more. One is left after the sale, so 6 is right.
+  const saved = await shop.changeProduct(slug, { stock: { 'ink-m': 8 }, seen: stock })
+  assert.equal(saved.stock['ink-m'], 6)
+})
+
+test('a hidden product can not be opened or bought', async () => {
+  const { shop } = open()
+  await shop.changeProduct(coat.slug, { active: false })
+  await fails(shop.product(coat.slug), 404, /no longer sold/)
+  await fails(buy(shop, [coat]), 409, /no longer sold/)
+  assert.equal((await shop.products()).length, CATALOG.length - 1)
+})

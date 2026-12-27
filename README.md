@@ -1,41 +1,85 @@
-# North / Form: full-stack online store
+# North / Form
 
-A clothing store prototype with a React storefront and an Express API. Customers can browse products, save favourites, fill a cart and pay with Stripe. The store owner can add and remove products.
+A small clothing shop: products with stock for each colour and size, a bag, checkout, accounts, order tracking, and an owner side to run it all.
 
-![Homepage of the store](docs/home.webp)
+**[Open the live demo](https://shkrelinuri.github.io/store/)**. You can order with a pretend payment and try the owner side. No sign-up needed.
 
-## Features
+[![Tests](https://github.com/shkrelinuri/Online-store/actions/workflows/test.yml/badge.svg)](https://github.com/shkrelinuri/Online-store/actions/workflows/test.yml)
 
-- Product catalogue with stock, sizes and colours stored in MongoDB
-- Cart and favourites that stay saved in the browser
-- Sign-up and login with hashed passwords and JWT
-- Customer profile with saved delivery addresses
-- Stripe Checkout for payments
-- Contact form that sends email through Resend
-- Owner role that can manage products
+![First page with the clothes on a rail](docs/home.webp)
 
-## Tech stack
+![Owner side with orders](docs/owner.webp)
 
-- **Client:** React, React Router, Axios, Vite
-- **Server:** Node.js, Express, Mongoose, JWT, bcrypt, Stripe, Resend
-- **Database:** MongoDB
+## What it does
 
-## Run locally
+**For customers**
+- Pick a colour and the clothes change. Every piece is an SVG drawing, so there are no product photos to take.
+- Stock is counted for each colour in each size, and sold-out sizes can't be chosen.
+- Order with or without an account. Payment happens on Stripe's own page.
+- Follow an order from paid to delivered, and save addresses for next time.
+
+**For the owner**
+- See sales, what has to be sent and which sizes are gone.
+- Move orders forward, or cancel them with a refund.
+- Add and edit products with a live preview: shape, colours, sizes, price and stock.
+
+## How it is built
+
+| Part | Built with |
+| --- | --- |
+| `client/` | React, React Router, Vite |
+| `server/` | Node.js, Express, Mongoose, Stripe, Resend |
+| `shared/` | The rules of the shop: prices, stock and orders. No dependencies |
+
+The rules in `shared/shop.js` don't know where the data is. The server runs them on MongoDB, and the live demo runs the same file on the browser's storage. So the demo behaves like the real shop, without a server.
+
+### Problems worth a look
+
+- **Two people buy the last coat at the same time.** Stock is only taken if there is enough, in one database command. If one piece of an order is missing, the others go back. See `placeOrder` in `shared/shop.js` and `take` in `server/src/mongo-store.js`.
+- **Someone leaves the payment page.** An unpaid order holds its pieces for 30 minutes, then gives them back once. A payment that still arrives after that is refunded.
+- **Stripe sends the same message twice.** An order only becomes paid from "waiting for payment", so the second message changes nothing.
+- **The owner edits stock while people buy.** The change is applied as a difference from what the owner saw, so sales in between are not lost.
+- **The browser is never trusted.** It sends only product, colour, size and quantity. Prices come from the database.
+
+### Accounts
+
+Passwords are hashed with bcrypt. The session is a signed cookie that scripts on the page can't read, and changing the password signs out other devices. Sign-in, sign-up and checkout have a limit on tries. The owner role can't be set through any request, only with a script on the server.
+
+## Run it
+
+You need Node.js 22 and MongoDB.
 
 ```sh
 npm install
-npm install --prefix client
-npm install --prefix server
-```
-
-Copy `server/.env.example` to `server/.env` and fill in your values, then start both apps:
-
-```sh
+cp server/.env.example server/.env   # add MONGO_URI and JWT_SECRET
 npm run dev
 ```
 
-The client runs on `http://localhost:5173` and the API on port 5000. Sign up with the address in `OWNER_EMAIL` to use the owner account. Use Stripe test keys while developing.
+Open http://localhost:5173. The first start adds twelve products. To become the owner, sign up in the shop and then run:
+
+```sh
+npm run make-owner -w server -- you@example.com
+```
+
+**Payments:** add your Stripe test key, then run `stripe listen --forward-to localhost:5000/api/stripe` and put the secret it prints in `STRIPE_WEBHOOK_SECRET`. Without Stripe everything works except checkout.
+
+**Only the demo, without a database:** `npm run dev:demo`
+
+**In production:** `npm run build`, then `NODE_ENV=production npm start`. The server also hands out the built pages.
+
+## Tests
+
+```sh
+npm test                                                          # the rules
+MONGO_TEST_URI=mongodb://127.0.0.1:27017/north-form-test npm test  # and the server with a real database
+```
+
+## What is missing
+
+- Order emails. Stripe can send a receipt, but the shop itself only sends messages from the contact page.
+- Real photos. A real shop would need them next to the drawings.
+- Tax. Prices are the same everywhere.
 
 ## Author
 
-Built by [Nuri Shkreli](https://shkrelinuri.github.io/portfolio/) ([shkrelinuri](https://github.com/shkrelinuri)), backend and web developer in Tirana, Albania.
+Built by [Nuri Shkreli](https://shkrelinuri.github.io/portfolio/) ([shkrelinuri](https://github.com/shkrelinuri)), backend and web developer in Tirana, Albania. The shop is made up, and nothing is for sale.

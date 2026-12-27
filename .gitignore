@@ -1,12 +1,7 @@
-﻿node_modules/
+node_modules/
+dist/
 .env
 .env.local
-client/node_modules/
-client/build/
-dist/
-build/
-.vscode/
 *.log
-
-.next/
-out/
+.vscode/
+.DS_Store
