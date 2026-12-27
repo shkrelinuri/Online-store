@@ -14,7 +14,7 @@ import { stripePayments } from '../src/payments.js'
 
 const uri = process.env.MONGO_TEST_URI
 const address = { recipient: 'Ada Test', line1: 'Rruga 1', city: 'Tirana', postalCode: '1001', country: 'Albania' }
-const coat = { slug: 'long-wool-coat', color: 'Pine', size: 'XS', quantity: 1 }
+const blazer = { slug: 'relaxed-blazer', color: 'Oat', size: 'XS', quantity: 1 }
 const config = { secret: 'x'.repeat(32), secureCookies: false, proxies: 0, stripeWebhookSecret: 'whsec_test', siteUrl: 'http://shop.test' }
 
 describe('the server', { skip: !uri && 'set MONGO_TEST_URI to run these' }, () => {
@@ -56,20 +56,20 @@ describe('the server', { skip: !uri && 'set MONGO_TEST_URI to run these' }, () =
     if (role) await User.updateOne({ email }, { role })
     return call
   }
-  const buy = (call, items = [coat]) => call('POST', '/orders', { items, address, email: 'ada@example.com' })
+  const buy = (call, items = [blazer]) => call('POST', '/orders', { items, address, email: 'ada@example.com' })
   const fromStripe = async (type, number, more = {}) => {
     const payload = JSON.stringify({ id: 'evt_1', object: 'event', type, data: { object: { metadata: { order: number }, payment_status: 'paid', payment_intent: 'pi_1', ...more } } })
     const signature = real.webhooks.generateTestHeaderString({ payload, secret: config.stripeWebhookSecret })
     return fetch(`${base}/stripe`, { method: 'POST', headers: { 'content-type': 'application/json', 'stripe-signature': signature }, body: payload })
   }
-  const left = async () => (await Product.findOne({ slug: coat.slug }).lean()).stock['pine-xs']
+  const left = async () => (await Product.findOne({ slug: blazer.slug }).lean()).stock['oat-xs']
 
   test('an order goes from the bag to paid', async () => {
     const call = await person('ada@example.com')
     const { status, body } = await buy(call)
     assert.equal(status, 201)
     assert.equal(body.url, 'https://pay.test/1')
-    assert.equal(opened[0].line_items[0].price_data.unit_amount, 28900)
+    assert.equal(opened[0].line_items[0].price_data.unit_amount, 16800)
     assert.equal(await left(), 1)
     assert.equal((await fromStripe('checkout.session.completed', body.number)).status, 200)
     const [order] = (await call('GET', '/orders')).body
@@ -109,7 +109,7 @@ describe('the server', { skip: !uri && 'set MONGO_TEST_URI to run these' }, () =
     const call = visitor()
     await call('POST', '/account/signup', { name: 'Eve', email: 'eve@example.com', password: 'long enough 1', role: 'owner' })
     await call('PATCH', '/account', { name: 'Eve', email: 'owner@example.com', role: 'owner' })
-    for (const [method, path] of [['GET', '/orders/all'], ['POST', '/products'], ['PATCH', '/products/long-wool-coat'], ['PATCH', '/orders/NF-1']]) {
+    for (const [method, path] of [['GET', '/orders/all'], ['POST', '/products'], ['PATCH', '/products/relaxed-blazer'], ['PATCH', '/orders/NF-1']]) {
       assert.equal((await call(method, path, method === 'GET' ? undefined : {})).status, 403, path)
       assert.equal((await visitor()(method, path, method === 'GET' ? undefined : {})).status, 401, path)
     }
@@ -121,17 +121,17 @@ describe('the server', { skip: !uri && 'set MONGO_TEST_URI to run these' }, () =
     await fromStripe('checkout.session.completed', body.number)
     assert.equal((await call('PATCH', `/orders/${body.number}`, { status: 'delivered' })).status, 409)
     assert.equal((await call('PATCH', `/orders/${body.number}`, { status: 'packed' })).body.status, 'packed')
-    assert.equal((await call('GET', '/orders/all')).body.summary.sales, 28900)
+    assert.equal((await call('GET', '/orders/all')).body.summary.sales, 16800)
     assert.equal((await call('PATCH', `/orders/${body.number}`, { status: 'cancelled' })).status, 200)
     assert.deepEqual(refunds, ['pi_1'])
-    const product = (await call('GET', '/products/long-wool-coat')).body
-    const saved = await call('PATCH', '/products/long-wool-coat', { price: 30000, sizes: ['XS', 'XXL'], stock: { ...product.stock, 'pine-xs': 9, 'pine-xxl': 4 }, seen: product.stock })
-    assert.equal(saved.body.stock['pine-xs'], 9)
-    assert.equal(saved.body.stock['pine-xxl'], 4)
-    assert.equal('pine-m' in saved.body.stock, false)
-    await call('PATCH', '/products/long-wool-coat', { active: false })
-    assert.equal((await visitor()('GET', '/products/long-wool-coat')).status, 404)
-    assert.equal((await call('GET', '/products/long-wool-coat')).status, 200)
+    const product = (await call('GET', '/products/relaxed-blazer')).body
+    const saved = await call('PATCH', '/products/relaxed-blazer', { price: 30000, sizes: ['XS', 'XXL'], stock: { ...product.stock, 'oat-xs': 9, 'oat-xxl': 4 }, seen: product.stock })
+    assert.equal(saved.body.stock['oat-xs'], 9)
+    assert.equal(saved.body.stock['oat-xxl'], 4)
+    assert.equal('oat-m' in saved.body.stock, false)
+    await call('PATCH', '/products/relaxed-blazer', { active: false })
+    assert.equal((await visitor()('GET', '/products/relaxed-blazer')).status, 404)
+    assert.equal((await call('GET', '/products/relaxed-blazer')).status, 200)
   })
 
   test('an order opens for its buyer or with its link, and for nobody else', async () => {

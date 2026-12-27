@@ -7,6 +7,8 @@ const schema = new mongoose.Schema({
   details: [String],
   category: { type: String, required: true },
   garment: { type: String, required: true },
+  image: { type: String, default: '' },
+  label: { type: String, default: '' },
   price: { type: Number, required: true, min: 0 },
   colors: [{ _id: false, name: String, hex: String }],
   sizes: [String],

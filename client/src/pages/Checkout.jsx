@@ -35,8 +35,8 @@ export function Checkout() {
   if (!bag.lines.length) return <section className="page narrow"><h1>Your bag is empty</h1><p className="lead">Add a piece first, then come back here.</p><Link className="main" to="/shop">See all pieces</Link></section>
   const typing = !user?.addresses.length || choice === 'new'
   return (
-    <section className="page first checkout">
-      <h1>Checkout</h1>
+    <section className="page checkout">
+      <h1>Almost <em>yours.</em></h1>
       <form onSubmit={form.submit} noValidate>
         <h2>Contact</h2>
         <Field label="Email" type="email" autoComplete="email" hint="So we can reach you about this order." {...form.bind('email')} />

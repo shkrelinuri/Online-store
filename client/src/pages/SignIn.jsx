@@ -15,8 +15,9 @@ export function SignIn() {
     const enter = async (role) => { setUser(await api.become(role)); navigate(role === 'owner' ? '/owner' : '/account') }
     return (
       <section className="page narrow">
-        <h1>Who are you today?</h1>
-        <p className="lead">The demo has no passwords. The real shop has sign-up and sign-in with email.</p>
+        <p className="kicker">Welcome</p>
+        <h1>Come <em>on in.</em></h1>
+        <p className="lead">The demo has no passwords, so just pick a side. The real shop has sign-up and sign-in with email.</p>
         <div className="row"><button type="button" className="main" onClick={() => enter('customer')}>A customer</button><button type="button" className="other" onClick={() => enter('owner')}>The owner</button></div>
       </section>
     )
@@ -24,7 +25,8 @@ export function SignIn() {
   if (user) return <Navigate to="/account" replace />
   return (
     <section className="page narrow">
-      <h1>{isNew ? 'Create an account' : 'Sign in'}</h1>
+      <p className="kicker">{isNew ? 'Make an account' : 'Welcome back'}</p>
+      <h1>{isNew ? <>Join <em>us.</em></> : <>Sign <em>in.</em></>}</h1>
       <p className="lead">{isNew ? 'See your orders and save your addresses.' : 'You can also order without an account.'}</p>
       <form onSubmit={form.submit} noValidate>
         {isNew && <Field label="Name" autoComplete="name" {...form.bind('name')} />}

@@ -43,11 +43,12 @@ export function OrderPage() {
   if (!order) return <Nothing title="This order can't be opened">{problem || 'Sign in with the account you ordered with, or use the link you got.'}</Nothing>
   const reached = (step) => order.history.find(({ status }) => status === step)
   return (
-    <section className="page first order">
+    <section className="page order">
       <div>
+        <p className="kicker">Order {order.number}</p>
         <h1>{TITLES[order.status]}</h1>
         <p className="lead">{NOTES[order.status]}</p>
-        <p>Order <b>{order.number}</b> from {day(order.createdAt)}</p>
+        <p>Ordered on {day(order.createdAt)}</p>
         {order.status !== 'cancelled' && <ol className="steps">{STEPS.map((step) => { const done = reached(step); return <li key={step} className={done ? 'done' : undefined} aria-current={order.status === step ? 'step' : undefined}><b>{STATUS[step]}</b><span>{done ? moment(done.at) : ''}</span></li> })}</ol>}
         <h2>{order.status === 'delivered' ? 'Delivered to' : 'Goes to'}</h2>
         <address>{order.address.recipient}<br />{order.address.line1}<br />{order.address.postalCode} {order.address.city}<br />{order.address.country}</address>

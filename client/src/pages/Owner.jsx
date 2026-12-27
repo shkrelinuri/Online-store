@@ -2,9 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { NEXT, inStock, money } from '../../../shared/shop.js'
 import { api } from '../api/index.js'
-import { Garment } from '../components/Garment.jsx'
+import { Picture } from '../components/Picture.jsx'
 import { Status, moment } from '../components/OrderBits.jsx'
-import { plateOf } from '../components/ProductCard.jsx'
 import { useShop } from '../shop-context.jsx'
 import { useTitle } from '../use-title.js'
 
@@ -28,8 +27,9 @@ export default function Owner() {
   }
   const { summary, orders } = data ?? {}
   return (
-    <section className="page first owner">
-      <h1>Your shop</h1>
+    <section className="page owner">
+      <p className="kicker">The owner side</p>
+      <h1>Your <em>shop.</em></h1>
       {summary && (
         <dl className="numbers">
           <div><dt>Sales</dt><dd>{money(summary.sales)}</dd></div>
@@ -56,7 +56,7 @@ export default function Owner() {
             return (
               <li key={product.slug} className={product.active ? undefined : 'hidden'}>
                 <Link to={`/owner/${product.slug}`}>
-                  <span className={plateOf(product.slug)}><Garment shape={product.garment} color={product.colors[0].hex} /></span>
+                  <span className="frame"><Picture item={product} /></span>
                   <span><b>{product.name}</b><small>{product.active ? product.category : 'Hidden from the shop'}</small></span>
                   <span>{money(product.price)}</span>
                   <span>{inStock(product)} left{out > 0 && <small>{out} {out === 1 ? 'size' : 'sizes'} sold out</small>}</span>

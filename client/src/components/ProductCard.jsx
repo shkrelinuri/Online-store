@@ -1,12 +1,7 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { inStock, money } from '../../../shared/shop.js'
 import { useShop } from '../shop-context.jsx'
-import { Garment } from './Garment.jsx'
-
-const PLATES = ['lilac', 'butter', 'sky', 'blush', 'sage']
-/** Every piece keeps its own background, also when the list is sorted. */
-export const plateOf = (slug) => `plate ${PLATES[[...slug].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % PLATES.length]}`
+import { Picture } from './Picture.jsx'
 
 export function Heart({ slug, name }) {
   const { saved, toggleSaved } = useShop()
@@ -19,29 +14,16 @@ export function Heart({ slug, name }) {
 }
 
 export function ProductCard({ product }) {
-  const [color, setColor] = useState(product.colors[0])
   const left = inStock(product)
-  const address = `/shop/${product.slug}?color=${encodeURIComponent(color.name)}`
+  const address = `/shop/${product.slug}`
   return (
-    <li className="card">
-      <Link to={address} className={plateOf(product.slug)} tabIndex={-1} aria-hidden="true"><Garment shape={product.garment} color={color.hex} /></Link>
+    <li className={left ? 'card' : 'card gone'}>
+      <Link to={address} className="frame" tabIndex={-1} aria-hidden="true"><Picture item={product} />{(product.label || !left) && <span className="label">{left ? product.label : 'Sold out'}</span>}</Link>
       <Heart slug={product.slug} name={product.name} />
       <div className="card-text">
-        <h3><Link to={address}>{product.name}</Link></h3>
-        <p>{money(product.price)}</p>
-      </div>
-      <div className="card-foot">
-        <Dots colors={product.colors} value={color.name} onChange={setColor} name={product.name} />
-        {left === 0 ? <span>Sold out</span> : left < 10 && <span>Only {left} left</span>}
+        <div><h3><Link to={address}>{product.name}</Link></h3><p>{left === 0 ? 'Currently unavailable' : left < 10 ? `Only ${left} left` : `${left} available`}</p></div>
+        <strong>{money(product.price)}</strong>
       </div>
     </li>
-  )
-}
-
-export function Dots({ colors, value, onChange, name, large }) {
-  return (
-    <div className={large ? 'dots large' : 'dots'} role="group" aria-label={`Colour of ${name}`}>
-      {colors.map((color) => <button key={color.name} type="button" aria-pressed={color.name === value} aria-label={color.name} title={color.name} style={{ '--dot': color.hex }} onClick={() => onChange(color)} />)}
-    </div>
   )
 }

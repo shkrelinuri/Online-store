@@ -1,53 +1,78 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { COUNTRIES, money } from '../../../shared/shop.js'
 import { DEMO, api } from '../api/index.js'
+import { Arrow } from '../components/Arrow.jsx'
 import { AddressFields, Field, useForm } from '../components/Form.jsx'
-import { Garment } from '../components/Garment.jsx'
 import { Status, day } from '../components/OrderBits.jsx'
-import { plateOf } from '../components/ProductCard.jsx'
+import { Picture } from '../components/Picture.jsx'
+import { ProductCard } from '../components/ProductCard.jsx'
 import { useShop } from '../shop-context.jsx'
 import { useTitle } from '../use-title.js'
 
+const TABS = { overview: ['Overview', <>Welcome <em>back.</em></>], orders: ['Order history', <>Order <em>history.</em></>], saved: ['Favourites', <>Saved <em>pieces.</em></>], details: ['Personal details', <>Personal <em>details.</em></>], addresses: ['Addresses', <>Your <em>addresses.</em></>], ...(!DEMO && { security: ['Security', <>Your <em>security.</em></>] }) }
+
 export function Account() {
-  const { user, setUser } = useShop()
+  const { user, setUser, saved, products } = useShop()
+  const [params] = useSearchParams()
   const [orders, setOrders] = useState(null)
   const [problem, setProblem] = useState('')
   const navigate = useNavigate()
-  useTitle('Your account')
+  const tab = TABS[params.get('tab')] ? params.get('tab') : 'overview'
+  useTitle(TABS[tab][0])
   useEffect(() => { if (user) api.orders().then(setOrders).catch((error) => setProblem(error.message)) }, [Boolean(user)])
   if (user === undefined) return <p className="page" role="status">Loading</p>
   if (!user) return <Navigate to="/sign-in" replace />
   const leave = async () => { await api.signOut(); setUser(null); navigate('/') }
+  const counts = { orders: orders?.length, saved: saved.length, addresses: user.addresses.length }
+  const kept = (products ?? []).filter(({ slug, active }) => active && saved.includes(slug))
   return (
-    <section className="page first">
-      <div className="head"><h1>Hello, {user.name.split(' ')[0]}</h1><button type="button" className="link" onClick={leave}>Sign out</button></div>
-      <h2>Your orders</h2>
-      {problem && <p className="notice" role="alert">{problem}</p>}
-      {orders?.length === 0 && <p>Nothing yet. Your orders will show up here.</p>}
-      <ul className="orders">
-        {orders?.map((order) => (
-          <li key={order.number}>
-            <Link to={`/order/${order.number}`}>
-              <span className="thumbs">{order.lines.slice(0, 3).map((line) => <span key={line.variant + line.slug} className={plateOf(line.slug)}><Garment shape={line.garment} color={line.hex} /></span>)}</span>
-              <span><b>{order.number}</b><small>{day(order.createdAt)}</small></span>
-              <Status value={order.status} />
-              <strong>{money(order.total)}</strong>
-            </Link>
-          </li>
-        ))}
-      </ul>
-      <div className="settings"><Details /><Addresses />{!DEMO && <><Password /><Leave /></>}</div>
+    <section className="account">
+      <aside>
+        <div className="who"><span className="avatar" aria-hidden="true">{user.name[0]}</span><b>{user.name}</b><small>{user.email}</small></div>
+        <nav aria-label="Your account">{Object.entries(TABS).map(([id, [label]]) => <Link key={id} to={id === 'overview' ? '/account' : `/account?tab=${id}`} aria-current={tab === id ? 'page' : undefined}>{label} <small>{counts[id]}</small></Link>)}</nav>
+        <button type="button" className="link" onClick={leave}>Log out</button>
+      </aside>
+      <div className="account-page">
+        <p className="kicker">Your account</p>
+        <h1>{TABS[tab][1]}</h1>
+        {problem && <p className="notice" role="alert">{problem}</p>}
+        {tab === 'overview' && (
+          <div className="stats">
+            {[['Orders', counts.orders, 'orders', 'See your orders'], ['Saved pieces', counts.saved, 'saved', 'View favourites'], ['Addresses', counts.addresses, 'addresses', 'Manage addresses']].map(([label, count, id, action]) => <div key={id}><span>{label}</span><strong>{count ?? 0}</strong><Link className="text-link" to={`/account?tab=${id}`}>{action} <Arrow /></Link></div>)}
+            {orders?.length > 0 && <div className="wide"><h2>Your latest <em>order.</em></h2><OrderList orders={orders.slice(0, 1)} /></div>}
+          </div>
+        )}
+        {tab === 'orders' && (orders?.length === 0 ? <div className="empty"><h3>No orders yet.</h3><p>Your orders show up here after checkout.</p><Link className="main" to="/shop">Start shopping</Link></div> : <OrderList orders={orders ?? []} />)}
+        {tab === 'saved' && (kept.length ? <ul className="grid">{kept.map((product) => <ProductCard key={product.slug} product={product} />)}</ul> : <div className="empty"><h3>Nothing saved yet.</h3><p>Tap the heart on a piece to keep it here.</p><Link className="main" to="/shop">See all pieces</Link></div>)}
+        {tab === 'details' && <Details />}
+        {tab === 'addresses' && <Addresses />}
+        {tab === 'security' && <div className="two"><Password /><Leave /></div>}
+      </div>
     </section>
   )
 }
+
+const OrderList = ({ orders }) => (
+  <ul className="orders">
+    {orders.map((order) => (
+      <li key={order.number}>
+        <Link to={`/order/${order.number}`}>
+          <span className="thumbs">{order.lines.slice(0, 3).map((line) => <span key={line.variant + line.slug} className="frame"><Picture item={line} /></span>)}</span>
+          <span><b>{order.number}</b><small>{day(order.createdAt)}</small></span>
+          <Status value={order.status} />
+          <strong>{money(order.total)}</strong>
+        </Link>
+      </li>
+    ))}
+  </ul>
+)
 
 function Details() {
   const { user, setUser } = useShop()
   const form = useForm({ name: user.name, email: user.email }, async (values) => setUser(await api.saveProfile(values)))
   return (
-    <form onSubmit={form.submit} noValidate>
-      <h2>Your details</h2>
+    <form className="slim" onSubmit={form.submit} noValidate>
       <Field label="Name" autoComplete="name" {...form.bind('name')} />
       <Field label="Email" type="email" autoComplete="email" {...form.bind('email')} />
       <Result form={form} done="Saved" />
@@ -63,7 +88,6 @@ function Addresses() {
   const form = useForm(BLANK, async (values) => { setUser(await api.addAddress(values)); form.setValues(BLANK); setAdding(false) })
   return (
     <div>
-      <h2>Your addresses</h2>
       <ul className="places">{user.addresses.map((address) => <li key={address.id}><span><b>{address.recipient}</b>{address.line1}, {address.postalCode} {address.city}, {address.country}</span><button type="button" className="link" aria-label={`Remove ${address.line1}`} onClick={async () => setUser(await api.removeAddress(address.id))}>Remove</button></li>)}</ul>
       {!user.addresses.length && !adding && <p>None saved yet.</p>}
       {adding ? (

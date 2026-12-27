@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { MOST_PER_LINE, leftOf, money } from '../../../shared/shop.js'
-import { Garment } from '../components/Garment.jsx'
 import { Nothing } from '../components/Nothing.jsx'
-import { Dots, Heart, ProductCard, plateOf } from '../components/ProductCard.jsx'
+import { Picture } from '../components/Picture.jsx'
+import { Heart, ProductCard } from '../components/ProductCard.jsx'
 import { useShop } from '../shop-context.jsx'
 import { useTitle } from '../use-title.js'
 
@@ -30,20 +30,24 @@ export function Product() {
     if (!chosen) { setAsked(true); return }
     addToBag({ slug, color: color.name, size: chosen, quantity: Math.min(quantity, most), left })
   }
-  const others = products.filter((item) => item.active && item.slug !== slug && item.category !== product.category).slice(0, 4)
+  const others = products.filter((item) => item.active && item.slug !== slug && item.category !== product.category).slice(0, 3)
   return (
     <>
       <section className="page product">
-        <div className={plateOf(slug)}><Garment shape={product.garment} color={color.hex} title={`${product.name} in ${color.name}`} /></div>
+        <div className="frame"><Picture item={product} color={color.hex} alt={product.name} eager />{product.image && color !== product.colors[0] && <p className="label">The photo shows {product.colors[0].name}</p>}</div>
         <div className="product-text">
           {!product.active && <p className="notice">Hidden. Only you can see this page.</p>}
+          <p className="kicker">{product.label && `${product.label} / `}{product.category}</p>
           <div className="product-name"><h1>{product.name}</h1><Heart slug={slug} name={product.name} /></div>
           <p className="price">{money(product.price)}</p>
           <p className="lead">{product.description}</p>
-          <div className="choice"><h2>Colour <span>{color.name}</span></h2><Dots large colors={product.colors} value={color.name} onChange={pickColor} name={product.name} /></div>
+          <div className="choice">
+            <h2 id="colour">Colour</h2>
+            <div className="sizes" role="group" aria-labelledby="colour">{product.colors.map((one) => <button key={one.name} type="button" aria-pressed={one === color} onClick={() => pickColor(one)}><i style={{ background: one.hex }} />{one.name}</button>)}</div>
+          </div>
           {!single && (
             <div className="choice">
-              <h2 id="size">Size <span>{chosen}</span></h2>
+              <h2 id="size">Size</h2>
               <div className="sizes" role="group" aria-labelledby="size">
                 {product.sizes.map((name) => { const there = leftOf(product, color.name, name); return <button key={name} type="button" aria-pressed={chosen === name} disabled={!there} aria-label={there ? name : `${name}, sold out`} onClick={() => { setSize(name); setAsked(false); setQuantity(1) }}>{name}</button> })}
               </div>
@@ -53,14 +57,14 @@ export function Product() {
           <p className="left" role="status">{none ? `${color.name} is sold out in every size.` : chosen ? (left > 5 ? 'In stock.' : `Only ${left} left in ${color.name}${single ? '' : `, ${chosen}`}.`) : 'Crossed-out sizes are sold out.'}</p>
           <div className="buy">
             {chosen && most > 1 && <div className="stepper"><button type="button" aria-label="One less" disabled={quantity < 2} onClick={() => setQuantity(quantity - 1)}>&minus;</button><b aria-live="polite">{quantity}</b><button type="button" aria-label="One more" disabled={quantity >= most} onClick={() => setQuantity(quantity + 1)}>+</button></div>}
-            <button type="button" className="main" disabled={none || !product.active} onClick={add}>{none ? 'Sold out' : 'Add to bag'}</button>
+            <button type="button" className="main" disabled={none || !product.active} onClick={add}>{none ? 'Sold out' : `Add to bag, ${money(product.price * (chosen ? Math.min(quantity, most) : 1))}`}</button>
           </div>
           {product.details?.length > 0 && <ul className="details">{product.details.map((line) => <li key={line}>{line}</li>)}</ul>}
           {!single && <Link to="/help">Find your size</Link>}
           {user?.role === 'owner' && <Link to={`/owner/${slug}`}>Edit this piece</Link>}
         </div>
       </section>
-      {others.length > 0 && <section className="page"><h2>Goes with</h2><ul className="grid four">{others.map((item) => <ProductCard key={item.slug} product={item} />)}</ul></section>}
+      {others.length > 0 && <section className="page"><h2>Goes <em>with.</em></h2><ul className="grid">{others.map((item) => <ProductCard key={item.slug} product={item} />)}</ul></section>}
     </>
   )
 }

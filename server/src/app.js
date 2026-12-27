@@ -18,7 +18,8 @@ export function createApp({ config, shop, payments, sendMail, limit = 20 }) {
   const session = sessions(config)
   const slow = rateLimit({ windowMs: 15 * 60_000, limit, standardHeaders: 'draft-8', legacyHeaders: false, message: { message: 'Too many tries. Wait 15 minutes and try again.' } })
   app.set('trust proxy', config.proxies)
-  app.use(helmet())
+  // Product photos can come from any address the owner pastes.
+  app.use(helmet({ contentSecurityPolicy: { directives: { 'img-src': ["'self'", 'data:', 'https:'] } } }))
 
   // Stripe signs the raw text, so this comes before the JSON reader.
   app.post('/api/stripe', express.raw({ type: 'application/json' }), async (request, response) => {

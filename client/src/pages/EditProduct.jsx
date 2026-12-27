@@ -5,12 +5,12 @@ import { api } from '../api/index.js'
 import { Field, useForm } from '../components/Form.jsx'
 import { Garment } from '../components/Garment.jsx'
 import { Nothing } from '../components/Nothing.jsx'
-import { plateOf } from '../components/ProductCard.jsx'
+import { Picture } from '../components/Picture.jsx'
 import { useShop } from '../shop-context.jsx'
 import { useTitle } from '../use-title.js'
 
-const NEW = { name: '', description: '', category: 'Tops', garment: 'shirt', price: '', colors: [{ name: 'Sky', hex: '#a9c6df' }], sizes: 'XS, S, M, L, XL', stock: {}, details: '', active: true }
-const toForm = (product) => ({ ...product, price: String(product.price / 100), sizes: product.sizes.join(', '), details: (product.details ?? []).join('\n') })
+const NEW = { name: '', description: '', category: 'Tops', garment: 'shirt', image: '', label: '', price: '', colors: [{ name: 'Sky', hex: '#a9c6df' }], sizes: 'XS, S, M, L, XL', stock: {}, details: '', active: true }
+const toForm = (product) => ({ ...product, image: product.image ?? '', label: product.label ?? '', price: String(product.price / 100), sizes: product.sizes.join(', '), details: (product.details ?? []).join('\n') })
 const sizesOf = (text) => text.split(',').map((size) => size.trim()).filter(Boolean)
 
 export default function EditProduct() {
@@ -53,17 +53,19 @@ function Editor({ product }) {
     setColor(index, { name })
   }
   return (
-    <form className="page first editor" onSubmit={form.submit} noValidate>
+    <form className="page editor" onSubmit={form.submit} noValidate>
       <div className="head"><h1>{product ? product.name : 'A new piece'}</h1><Link to="/owner?tab=pieces">Back to all pieces</Link></div>
       <div className="editor-look">
-        <div className={plateOf(product?.slug ?? 'new')}><Garment shape={values.garment} color={values.colors[look]?.hex ?? '#a9c6df'} /></div>
-        <fieldset className="shapes"><legend>Shape</legend>{GARMENTS.map((shape) => <label key={shape} title={shape}><input type="radio" name="garment" value={shape} checked={values.garment === shape} onChange={() => set('garment', shape)} aria-label={shape} /><Garment shape={shape} color={values.colors[look]?.hex ?? '#a9c6df'} /></label>)}</fieldset>
+        <div className="frame"><Picture item={{ image: values.image.startsWith('https://') ? values.image : '', garment: values.garment }} color={values.colors[look]?.hex ?? '#a9c6df'} eager /></div>
+        <Field label="Link to a photo" type="url" hint="Leave it empty to use the drawing." {...form.bind('image')} />
+        <fieldset className="shapes"><legend>Drawing, for when there is no photo</legend>{GARMENTS.map((shape) => <label key={shape} title={shape}><input type="radio" name="garment" value={shape} checked={values.garment === shape} onChange={() => set('garment', shape)} aria-label={shape} /><Garment shape={shape} color={values.colors[look]?.hex ?? '#a9c6df'} /></label>)}</fieldset>
       </div>
       <div className="editor-fields">
         <Field label="Name" {...form.bind('name')} />
         <Field label="Description" lines={3} {...form.bind('description')} />
         <Field label="Details, one on each line" lines={3} hint="Material, length, washing." {...form.bind('details')} />
         <div className="two"><Field label="Price in dollars" inputMode="decimal" {...form.bind('price')} /><Field label="Category" options={CATEGORIES} {...form.bind('category')} /></div>
+        <Field label="Label on the photo" hint="Such as Bestseller. New arrival also puts it under New arrivals." {...form.bind('label')} />
         <fieldset className="colors">
           <legend>Colours</legend>
           {values.colors.map((color, index) => (
