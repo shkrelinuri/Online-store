@@ -151,7 +151,7 @@ input[type='radio'], input[type='checkbox'] { flex: none; width: 20px; height: 2
 
 .product { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 7vw; align-items: start; padding-top: 0; padding-left: 0; }
 .product > .frame { position: sticky; top: 0; height: min(100svh, 900px); width: 100%; aspect-ratio: auto; }
-.product > .frame .photo { object-position: 50% 40%; }
+.product > .frame .photo { object-position: 50% 12%; }
 .product-text { max-width: 540px; padding: 56px 0 20px; }
 .product-text > * + * { margin-top: 20px; }
 .product-text > .kicker + * { margin-top: 0; }
