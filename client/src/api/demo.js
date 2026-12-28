@@ -4,7 +4,7 @@ import { memoryStore } from '../../../shared/memory-store.js'
 import { forget } from '../use-kept.js'
 import { ShopError, check, checkAddress, createShop, priceOrder } from '../../../shared/shop.js'
 
-const PLACE = 'bregu-demo'
+const PLACE = 'bregu-demo-2'
 const HOUR = 3_600_000
 const HOME = { id: 'home', recipient: 'Sam Demo', line1: 'Example Street 12', city: 'Tirana', postalCode: '1001', country: 'Albania' }
 const SAM = { name: 'Sam Demo', email: 'sam@example.com', role: 'customer', addresses: [HOME] }
@@ -12,14 +12,14 @@ const SAM = { name: 'Sam Demo', email: 'sam@example.com', role: 'customer', addr
 /** A few days of business, so the owner side has something to show. */
 function firstOrders() {
   const people = [['Sam Demo', 'Tirana', 'Albania'], ['Mira Example', 'Vienna', 'Austria'], ['Jon Sample', 'Milan', 'Italy'], ['Lena Test', 'Berlin', 'Germany'], ['Ari Placeholder', 'Athens', 'Greece'], ['Noa Example', 'Lisbon', 'Portugal'], ['Sam Demo', 'Tirana', 'Albania']]
-  const bags = [[['cotton-shirt', 0, 2, 1], ['merino-scarf', 0, 0, 1]], [['crew-cardigan', 0, 1, 1], ['polka-skirt', 0, 1, 1]], [['linen-shirt', 0, 2, 1], ['tailored-trouser', 0, 1, 1]], [['leather-tote', 0, 0, 1]], [['knit-cardigan', 0, 1, 1], ['merino-scarf', 0, 0, 1]], [['chelsea-boots', 0, 3, 1]], [['wool-coat', 0, 2, 1]]]
+  const bags = [[['cotton-shirt', 0, 2, 1], ['merino-scarf', 0, 0, 1]], [['crew-cardigan', 0, 1, 1], ['satin-skirt', 0, 1, 1]], [['linen-shirt', 0, 2, 1], ['tailored-trouser', 0, 1, 1]], [['leather-tote', 0, 0, 1]], [['knit-cardigan', 0, 1, 1], ['merino-scarf', 0, 0, 1]], [['chelsea-boots', 0, 3, 1]], [['wool-coat', 0, 2, 1]]]
   const states = [['paid'], ['paid'], ['paid', 'packed'], ['paid', 'packed', 'shipped'], ['paid', 'packed', 'shipped', 'delivered'], ['paid', 'cancelled'], ['paid', 'packed', 'shipped', 'delivered']]
   const hours = [2, 7, 26, 52, 98, 121, 240]
   return people.map(([recipient, city, country], index) => {
     const start = Date.now() - hours[index] * HOUR
     const lines = bags[index].map(([slug, color, size, quantity]) => {
       const product = CATALOG.find((item) => item.slug === slug)
-      return { slug, variant: variantId(product.colors[color].name, product.sizes[size]), name: product.name, garment: product.garment, image: product.image, color: product.colors[color].name, hex: product.colors[color].hex, size: product.sizes[size], price: product.price, quantity }
+      return { slug, variant: variantId(product.colors[color].name, product.sizes[size]), name: product.name, image: product.image, color: product.colors[color].name, hex: product.colors[color].hex, size: product.sizes[size], price: product.price, quantity }
     })
     const history = ['pending', ...states[index]].map((status, step) => ({ status, at: new Date(start + step * Math.min(9, hours[index] / 6) * HOUR).toISOString() }))
     return {

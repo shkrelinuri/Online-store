@@ -113,7 +113,7 @@ test('cancelling a paid order puts the pieces back', async () => {
   assert.equal((await shop.summary()).sales, 0)
 })
 
-const vest = { name: 'Quilted vest', description: 'Warm.', category: 'Outerwear', garment: 'tank', price: 9900, colors: [{ name: 'Ink', hex: '#23253A' }], sizes: ['M'], stock: { 'ink-m': 3 } }
+const vest = { name: 'Quilted vest', description: 'Warm.', category: 'Outerwear', image: 'https://example.com/vest.jpg', price: 9900, colors: [{ name: 'Ink', hex: '#23253A' }], sizes: ['M'], stock: { 'ink-m': 3 } }
 
 test('a product the owner adds can be bought', async () => {
   const { shop } = open()
@@ -132,7 +132,7 @@ test('a photo has to be a safe link', async () => {
   const { shop } = open()
   for (const image of ['javascript:alert(1)', 'http://example.com/a.jpg', 'https://example.com/"onerror=x']) await assert.rejects(shop.addProduct({ ...vest, image }), (error) => Boolean(error.fields.image))
   assert.equal((await shop.addProduct({ ...vest, image: 'https://example.com/a.jpg' })).image, 'https://example.com/a.jpg')
-  assert.equal((await shop.addProduct(vest)).image, '')
+  await assert.rejects(shop.addProduct({ ...vest, image: '' }), (error) => Boolean(error.fields.image))
 })
 
 test('a sale during an edit is not lost', async () => {

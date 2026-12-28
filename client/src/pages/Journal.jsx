@@ -2,13 +2,15 @@ import { Link } from 'react-router-dom'
 import { Arrow } from '../components/Arrow.jsx'
 import { NAME } from '../../../shared/brand.js'
 import { useTitle } from '../use-title.js'
+import { Photo } from '../components/Picture.jsx'
+import { own } from '../photos.js'
 import { JOURNAL } from './Home.jsx'
 
 export function Journal() {
   useTitle('A slower way to dress')
   return (
     <article className="page story">
-      <div className="frame"><img className="photo" src={JOURNAL} alt="A woman in a red sweater in front of a pale wall" /></div>
+      <div className="frame"><Photo className="photo" from={[JOURNAL, own('journal')]} alt="A woman in a red sweater in front of a pale wall" /></div>
       <div>
         <p className="kicker">The journal</p>
         <h1>A slower<br /><em>way to dress.</em></h1>

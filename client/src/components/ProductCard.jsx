@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { inStock } from '../../../shared/shop.js'
 import { views } from '../photos.js'
 import { useShop } from '../shop-context.jsx'
-import { Picture } from './Picture.jsx'
+import { Photo, Picture } from './Picture.jsx'
 import { Price, percent } from './Price.jsx'
 
 export function Heart({ slug, name }) {
@@ -25,7 +25,7 @@ export function ProductCard({ product }) {
       <div className="card-picture">
         <Link to={address} className="frame" tabIndex={-1} aria-hidden="true">
           <Picture item={product} />
-          {detail && <img className="photo detail" src={detail} alt="" loading="lazy" />}
+          {detail && <Photo className="photo detail" from={[detail]} alt="" loading="lazy" />}
           {(product.was || product.label || !left) && <span className={product.was && left ? 'label sale' : 'label'}>{!left ? 'Sold out' : percent(product) || product.label}</span>}
         </Link>
         <Heart slug={product.slug} name={product.name} />

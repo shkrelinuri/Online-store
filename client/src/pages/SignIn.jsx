@@ -3,6 +3,8 @@ import { useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { DEMO, api } from '../api/index.js'
 import { Field, useForm } from '../components/Form.jsx'
+import { Photo } from '../components/Picture.jsx'
+import { own } from '../photos.js'
 import { useShop } from '../shop-context.jsx'
 import { useTitle } from '../use-title.js'
 
@@ -38,7 +40,7 @@ export function SignIn() {
   const [kicker, title, text] = HEADS[view]
   return (
     <section className="sign">
-      <div className="sign-photo" aria-hidden="true"><img src={PHOTO} alt="" /></div>
+      <div className="sign-photo" aria-hidden="true"><Photo from={[PHOTO, own('cotton-trench')]} alt="" /></div>
       <div className="sign-panel">
         {!['in', 'up'].includes(view) && <button type="button" className="link" onClick={() => go('in')}>Back to all ways to sign in</button>}
         <p className="kicker">{kicker}</p>

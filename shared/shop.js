@@ -1,6 +1,6 @@
 // The rules of the shop: prices, stock and what can happen to an order.
 // The server runs this with MongoDB behind it, the live demo with the browser's storage.
-import { CATEGORIES, FITS, GARMENTS, PEOPLE, variantId } from './catalog.js'
+import { CATEGORIES, FITS, PEOPLE, variantId } from './catalog.js'
 
 export const SHIPPING = { price: 800, freeFrom: 15000 }
 /** Express is never free. `days` are working days. */
@@ -72,10 +72,9 @@ export function checkAddress(input) {
 
 /** Turns what the owner typed into a product. Anything else in the input is dropped. */
 export function checkProduct(input) {
-  const clean = check(input, { name: { label: 'the name', max: 80 }, description: { label: 'the description', max: 600 }, category: { label: 'the category' }, garment: { label: 'the shape' }, image: { label: 'the photo', max: 500, optional: true }, label: { label: 'the label', max: 20, optional: true } })
+  const clean = check(input, { name: { label: 'the name', max: 80 }, description: { label: 'the description', max: 600 }, category: { label: 'the category' }, image: { label: 'the link to a photo', max: 500 }, label: { label: 'the label', max: 20, optional: true } })
   const fields = {}
   if (!CATEGORIES.includes(clean.category)) fields.category = 'Choose a category from the list.'
-  if (!GARMENTS.includes(clean.garment)) fields.garment = 'Choose a shape from the list.'
   if (clean.image && !/^https:\/\/[^\s"'<>]+$/.test(clean.image)) fields.image = 'Use a link that starts with https://.'
   const price = input.price
   if (!Number.isInteger(price) || price < 100 || price > 1_000_000) fields.price = 'Use a price between $1 and $10,000.'
@@ -133,7 +132,7 @@ export function createShop(store, { now = () => new Date(), random = () => globa
       if (!Number.isInteger(quantity) || quantity < 1) throw new ShopError(400, 'The number of pieces is not right.')
       const variant = variantId(color.name, size)
       const key = `${found.slug}/${variant}`
-      const line = lines.get(key) ?? { slug: found.slug, variant, name: found.name, garment: found.garment, image: found.image, color: color.name, hex: color.hex, size, price: found.price, quantity: 0 }
+      const line = lines.get(key) ?? { slug: found.slug, variant, name: found.name, image: found.image, color: color.name, hex: color.hex, size, price: found.price, quantity: 0 }
       line.quantity += quantity
       if (line.quantity > MOST_PER_LINE) throw new ShopError(400, `You can order at most ${MOST_PER_LINE} of one piece.`)
       lines.set(key, line)

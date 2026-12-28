@@ -16,7 +16,7 @@ function Inside({ product, onLeave }) {
   const [color, setColor] = useState(product.colors[0])
   return (
     <>
-      <div className="frame"><Picture item={product} color={color.hex} alt={product.name} eager /></div>
+      <div className="frame"><Picture item={product} alt={product.name} eager /></div>
       <div className="quick-text">
         <p className="kicker">{product.category}</p>
         <h2>{product.name}</h2>

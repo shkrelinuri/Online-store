@@ -1,5 +1,12 @@
+import { CATALOG } from '../../shared/catalog.js'
+
 // Unsplash cuts and zooms a photo by its address, so one photo also gives the close-ups.
 const UNSPLASH = 'https://images.unsplash.com/'
+
+/** Copies of the shop's own photos, in `public/photos`. */
+export const own = (name) => `${import.meta.env.BASE_URL}photos/${name}.webp`
+const COPIES = new Map(CATALOG.map(({ image, slug }) => [image, own(slug)]))
+export const copyOf = (image) => COPIES.get(image)
 
 /** The photo itself and two details of it. A photo from another place has no close-ups. */
 export function views(image) {

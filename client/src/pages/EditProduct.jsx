@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
-import { CATEGORIES, FITS, GARMENTS, PEOPLE, variantId } from '../../../shared/catalog.js'
+import { CATEGORIES, FITS, PEOPLE, variantId } from '../../../shared/catalog.js'
 import { api } from '../api/index.js'
 import { Field, useForm } from '../components/Form.jsx'
-import { Garment } from '../components/Garment.jsx'
 import { Nothing } from '../components/Nothing.jsx'
 import { Picture } from '../components/Picture.jsx'
 import { useShop } from '../shop-context.jsx'
 import { useTitle } from '../use-title.js'
 
-const NEW = { name: '', description: '', category: 'Tops', garment: 'shirt', image: '', label: '', who: 'Women', fit: 'True to size', was: '', price: '', colors: [{ name: 'Sky', hex: '#a9c6df' }], sizes: 'XS, S, M, L, XL', stock: {}, details: '', active: true }
+const NEW = { name: '', description: '', category: 'Tops', image: '', label: '', who: 'Women', fit: 'True to size', was: '', price: '', colors: [{ name: 'Sky', hex: '#a9c6df' }], sizes: 'XS, S, M, L, XL', stock: {}, details: '', active: true }
 const toForm = (product) => ({ ...product, image: product.image ?? '', label: product.label ?? '', who: product.who ?? 'Unisex', fit: product.fit ?? 'True to size', was: product.was ? String(product.was / 100) : '', price: String(product.price / 100), sizes: product.sizes.join(', '), details: (product.details ?? []).join('\n') })
 const sizesOf = (text) => text.split(',').map((size) => size.trim()).filter(Boolean)
 
@@ -57,9 +56,8 @@ function Editor({ product }) {
     <form className="page editor" onSubmit={form.submit} noValidate>
       <div className="head"><h1>{product ? product.name : 'A new piece'}</h1><Link to="/owner?tab=pieces">Back to all pieces</Link></div>
       <div className="editor-look">
-        <div className="frame"><Picture item={{ image: values.image.startsWith('https://') ? values.image : '', garment: values.garment }} color={values.colors[look]?.hex ?? '#a9c6df'} eager /></div>
-        <Field label="Link to a photo" type="url" hint="Leave it empty to use the drawing." {...form.bind('image')} />
-        <fieldset className="shapes"><legend>Drawing, for when there is no photo</legend>{GARMENTS.map((shape) => <label key={shape} title={shape}><input type="radio" name="garment" value={shape} checked={values.garment === shape} onChange={() => set('garment', shape)} aria-label={shape} />{shape === 'none' ? <span className="no-shape">None</span> : <Garment shape={shape} color={values.colors[look]?.hex ?? '#a9c6df'} />}</label>)}</fieldset>
+        <div className="frame"><Picture item={{ image: values.image.startsWith('https://') ? values.image : ''}} eager /></div>
+        <Field label="Link to a photo" type="url" hint="It starts with https://" {...form.bind('image')} />
       </div>
       <div className="editor-fields">
         <Field label="Name" {...form.bind('name')} />

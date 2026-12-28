@@ -3,8 +3,9 @@ import { Arrow } from '../components/Arrow.jsx'
 import { useTitle } from '../use-title.js'
 import { CODES, SHIPPING, SPEEDS, WRAP, money } from '../../../shared/shop.js'
 import { LOOKS, Look } from '../components/Look.jsx'
-import { Picture } from '../components/Picture.jsx'
+import { Photo, Picture } from '../components/Picture.jsx'
 import { ProductCard } from '../components/ProductCard.jsx'
+import { own } from '../photos.js'
 import { Seen } from '../components/Seen.jsx'
 import { useShop } from '../shop-context.jsx'
 import { JustIn } from './Shop.jsx'
@@ -30,7 +31,7 @@ export function Home() {
           <Link className="text-link" to="/shop">Explore the collection <Arrow /></Link>
         </div>
         <div className="hero-image">
-          <img src={`${HERO}1400`} srcSet={`${HERO}800 800w, ${HERO}1400 1400w, ${HERO}2000 2000w`} sizes="(max-width: 760px) 100vw, 56vw" alt="A woman in a long checked blazer on a shopping street" fetchPriority="high" />
+          <Photo from={[`${HERO}1400`, own('hero')]} srcSet={`${HERO}800 800w, ${HERO}1400 1400w, ${HERO}2000 2000w`} sizes="(max-width: 760px) 100vw, 56vw" alt="A woman in a long checked blazer on a shopping street" fetchPriority="high" />
           <span>Quiet confidence</span>
         </div>
       </section>
@@ -45,7 +46,7 @@ export function Home() {
       <section className="page services">{SERVICES.map(([title, text]) => <div key={title}><h3>{title}</h3><p>{text}</p></div>)}</section>
       <Seen />
       <section className="editorial">
-        <div className="editorial-image"><img src={JOURNAL} alt="A woman in a red sweater in front of a pale wall" loading="lazy" /></div>
+        <div className="editorial-image"><Photo from={[JOURNAL, own('journal')]} alt="A woman in a red sweater in front of a pale wall" loading="lazy" /></div>
         <div className="editorial-copy">
           <p className="kicker">The journal</p>
           <h2>A slower<br /><em>way to dress.</em></h2>

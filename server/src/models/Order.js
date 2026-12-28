@@ -1,7 +1,7 @@
 import mongoose from 'mongoose'
 
 const step = { _id: false, status: String, at: String }
-const line = { _id: false, slug: String, variant: String, name: String, garment: String, image: String, color: String, hex: String, size: String, price: Number, quantity: Number }
+const line = { _id: false, slug: String, variant: String, name: String, image: String, color: String, hex: String, size: String, price: Number, quantity: Number }
 
 const schema = new mongoose.Schema({
   number: { type: String, required: true, unique: true },

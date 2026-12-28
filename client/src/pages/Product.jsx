@@ -5,12 +5,12 @@ import { Buy } from '../components/Buy.jsx'
 import { Dialog } from '../components/Dialog.jsx'
 import { Nothing } from '../components/Nothing.jsx'
 import { arrives } from '../components/OrderBits.jsx'
-import { Picture } from '../components/Picture.jsx'
+import { Photo, Picture } from '../components/Picture.jsx'
 import { Price, percent } from '../components/Price.jsx'
 import { Heart, ProductCard } from '../components/ProductCard.jsx'
 import { Reviews } from '../components/Reviews.jsx'
 import { Seen } from '../components/Seen.jsx'
-import { large, views } from '../photos.js'
+import { copyOf, large, views } from '../photos.js'
 import { FITS } from '../../../shared/catalog.js'
 import { useShop } from '../shop-context.jsx'
 import { useTitle } from '../use-title.js'
@@ -45,10 +45,10 @@ export function Product() {
       <section className="page product">
         <div className="gallery">
           <button type="button" className="frame" aria-label="Open the photo large" disabled={!pictures.length} onClick={() => setZoom(true)}>
-            <Picture item={view ? { ...product, image: pictures[view] } : product} color={color.hex} alt={product.name} eager />
+            <Picture item={view ? { ...product, image: pictures[view] } : product} spare={product.image} alt={product.name} eager />
             {product.image && color !== product.colors[0] ? <span className="label">The photo shows {product.colors[0].name}</span> : product.was ? <span className="label sale">{percent(product)}</span> : null}
           </button>
-          {pictures.length > 1 && <div className="thumbs-row">{pictures.map((image, index) => <button key={image} type="button" className="frame" aria-pressed={view === index} aria-label={`Photo ${index + 1} of ${pictures.length}`} onClick={() => setView(index)}><img className="photo" src={image} alt="" /></button>)}</div>}
+          {pictures.length > 1 && <div className="thumbs-row">{pictures.map((image, index) => <button key={image} type="button" className="frame" aria-pressed={view === index} aria-label={`Photo ${index + 1} of ${pictures.length}`} onClick={() => setView(index)}><Photo className="photo" from={[copyOf(image), image, copyOf(product.image)]} alt="" /></button>)}</div>}
         </div>
         <div className="product-text">
           {!product.active && <p className="notice">Hidden. Only you can see this page.</p>}
@@ -71,7 +71,7 @@ export function Product() {
       <Reviews product={product} />
       <Seen except={slug} />
       <Dialog open={zoom} onClose={() => setZoom(false)} label={`${product.name}, large photo`} className="photo-window">
-        {pictures.length > 0 && <img src={large(pictures[view])} alt={product.name} />}
+        {pictures.length > 0 && <Photo key={view} from={[large(pictures[view]), copyOf(product.image)]} alt={product.name} />}
         {pictures.length > 1 && <div className="row"><button type="button" className="other" onClick={() => setView((view + pictures.length - 1) % pictures.length)}>Previous</button><span>{view + 1} / {pictures.length}</span><button type="button" className="other" onClick={() => setView((view + 1) % pictures.length)}>Next</button></div>}
       </Dialog>
     </>

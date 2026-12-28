@@ -36,7 +36,7 @@ export function ShopProvider({ children }) {
       const product = products.find(({ slug, active }) => slug === item.slug && active)
       const color = product?.colors.find(({ name }) => name === item.color)
       const sold = color && product.sizes.includes(item.size)
-      return { ...item, name: product?.name ?? 'No longer sold', garment: product?.garment, image: product?.image, hex: color?.hex, price: sold ? product.price : 0, left: sold ? leftOf(product, item.color, item.size) : 0 }
+      return { ...item, name: product?.name ?? 'No longer sold', image: product?.image, hex: color?.hex, price: sold ? product.price : 0, left: sold ? leftOf(product, item.color, item.size) : 0 }
     })
     const change = (item, quantity) => setBag((now) => (quantity < 1 ? now.filter((other) => !same(other, item)) : now.map((other) => (same(other, item) ? { ...other, quantity } : other))))
     return {

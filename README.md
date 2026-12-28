@@ -23,7 +23,7 @@ A clothing shop for women and men: 26 products with stock for each colour and si
 **For the owner**
 - See sales, what has to be sent and which sizes are gone.
 - Move orders forward, or cancel them with a refund.
-- Add and edit products with a live preview: photo, colours, sizes, price, sale price and stock. A piece without a photo gets a drawing in its own colour.
+- Add and edit products with a live preview: photo, colours, sizes, price, sale price and stock.
 
 ## How it is built
 
