@@ -14,8 +14,11 @@ export function stripePayments({ stripeKey, stripeWebhookSecret, siteUrl }, stri
         customer_email: order.email,
         line_items: [
           ...order.lines.map((line) => usd(`${line.name} (${line.color}, ${line.size})`, line.price, { quantity: line.quantity })),
+          ...(order.wrapping ? [usd('Gift wrap', order.wrapping)] : []),
           ...(order.shipping ? [usd('Delivery', order.shipping)] : []),
         ],
+        // Stripe has no negative lines, so a discount is a coupon that works once.
+        ...(order.discount && { discounts: [{ coupon: (await stripe.coupons.create({ amount_off: order.discount, currency: 'usd', duration: 'once', max_redemptions: 1, name: order.code }, { idempotencyKey: `coupon-${order.number}` })).id }] }),
         client_reference_id: order.number,
         metadata: { order: order.number },
         // Stripe needs at least 30 minutes. A minute more, because its clock and ours differ.

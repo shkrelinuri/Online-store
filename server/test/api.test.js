@@ -1,4 +1,4 @@
-// Runs the whole server against a real database: MONGO_TEST_URI=mongodb://127.0.0.1:27017/north-form-test npm test
+// Runs the whole server against a real database: MONGO_TEST_URI=mongodb://127.0.0.1:27017/online-store-test npm test
 import assert from 'node:assert/strict'
 import { after, before, beforeEach, describe, test } from 'node:test'
 import mongoose from 'mongoose'
@@ -21,7 +21,7 @@ describe('the server', { skip: !uri && 'set MONGO_TEST_URI to run these' }, () =
   const real = new Stripe('sk_test_none')
   const [opened, refunds, mails] = [[], [], []]
   // Everything of Stripe is real here except the two calls that go over the network.
-  const stripe = { webhooks: real.webhooks, checkout: { sessions: { create: async (options) => { opened.push(options); return { url: 'https://pay.test/1' } } } }, refunds: { create: async ({ payment_intent: id }) => refunds.push(id) } }
+  const stripe = { webhooks: real.webhooks, coupons: { create: async ({ amount_off: off }) => ({ id: `off-${off}` }) }, checkout: { sessions: { create: async (options) => { opened.push(options); return { url: 'https://pay.test/1' } } } }, refunds: { create: async ({ payment_intent: id }) => refunds.push(id) } }
   let server
   let base
 
@@ -77,6 +77,13 @@ describe('the server', { skip: !uri && 'set MONGO_TEST_URI to run these' }, () =
     assert.equal(order.payment, 'pi_1')
   })
 
+  test('a code becomes a coupon, and the rest is charged', async () => {
+    const { status } = await visitor()('POST', '/orders', { items: [blazer], address, email: 'ada@example.com', extras: { code: 'WELCOME10', wrap: true, speed: 'express' } })
+    assert.equal(status, 201)
+    assert.deepEqual(opened[0].discounts, [{ coupon: 'off-1680' }])
+    assert.deepEqual(opened[0].line_items.map(({ price_data: { unit_amount: amount } }) => amount), [16800, 500, 1800])
+  })
+
   test('many people at once can not buy more than there is', async () => {
     const results = await Promise.all(Array.from({ length: 8 }, () => buy(visitor())))
     assert.deepEqual(results.map(({ status }) => status).sort(), [201, 201, 409, 409, 409, 409, 409, 409])
@@ -109,7 +116,7 @@ describe('the server', { skip: !uri && 'set MONGO_TEST_URI to run these' }, () =
     const call = visitor()
     await call('POST', '/account/signup', { name: 'Eve', email: 'eve@example.com', password: 'long enough 1', role: 'owner' })
     await call('PATCH', '/account', { name: 'Eve', email: 'owner@example.com', role: 'owner' })
-    for (const [method, path] of [['GET', '/orders/all'], ['POST', '/products'], ['PATCH', '/products/relaxed-blazer'], ['PATCH', '/orders/NF-1']]) {
+    for (const [method, path] of [['GET', '/orders/all'], ['POST', '/products'], ['PATCH', '/products/relaxed-blazer'], ['PATCH', '/orders/BR-1']]) {
       assert.equal((await call(method, path, method === 'GET' ? undefined : {})).status, 403, path)
       assert.equal((await visitor()(method, path, method === 'GET' ? undefined : {})).status, 401, path)
     }

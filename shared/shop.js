@@ -1,8 +1,13 @@
 // The rules of the shop: prices, stock and what can happen to an order.
 // The server runs this with MongoDB behind it, the live demo with the browser's storage.
-import { CATEGORIES, GARMENTS, variantId } from './catalog.js'
+import { CATEGORIES, FITS, GARMENTS, PEOPLE, variantId } from './catalog.js'
 
 export const SHIPPING = { price: 800, freeFrom: 15000 }
+/** Express is never free. `days` are working days. */
+export const SPEEDS = { standard: { name: 'Standard', days: [2, 5] }, express: { name: 'Express', price: 1800, days: [1, 2] } }
+export const WRAP = 500
+/** Discount codes: `off` is a part of the pieces, `from` the smallest order. */
+export const CODES = { WELCOME10: { off: 0.1, from: 0 }, COAST15: { off: 0.15, from: 30000 } }
 export const MOST_PER_LINE = 10
 /** An unpaid order holds its stock for this long. */
 export const HOLD_MINUTES = 30
@@ -23,10 +28,19 @@ export class ShopError extends Error {
 export const money = (cents) => `$${(cents / 100).toLocaleString('en-US', { minimumFractionDigits: cents % 100 ? 2 : 0 })}`
 export const inStock = (product) => Object.values(product.stock).reduce((sum, left) => sum + left, 0)
 export const leftOf = (product, color, size) => product.stock[variantId(color, size)] ?? 0
-export const priceOrder = (lines) => {
+/** What the customer can add to an order. Anything unknown is dropped. */
+export function readExtras(input = {}, subtotal = Infinity) {
+  const code = text(input.code).toUpperCase()
+  return { code: Object.hasOwn(CODES, code) && subtotal >= CODES[code].from ? code : '', speed: input.speed === 'express' ? 'express' : 'standard', wrap: input.wrap === true, note: input.wrap === true ? text(input.note).slice(0, 200) : '' }
+}
+export const priceOrder = (lines, input) => {
   const subtotal = lines.reduce((sum, line) => sum + line.price * line.quantity, 0)
-  const shipping = !subtotal || subtotal >= SHIPPING.freeFrom ? 0 : SHIPPING.price
-  return { subtotal, shipping, total: subtotal + shipping }
+  if (!subtotal) return { subtotal, discount: 0, wrapping: 0, shipping: 0, total: 0 }
+  const { code, speed, wrap } = readExtras(input, subtotal)
+  const discount = code ? Math.round(subtotal * CODES[code].off) : 0
+  const shipping = SPEEDS[speed].price ?? (subtotal >= SHIPPING.freeFrom ? 0 : SHIPPING.price)
+  const wrapping = wrap ? WRAP : 0
+  return { subtotal, discount, wrapping, shipping, total: subtotal - discount + wrapping + shipping }
 }
 
 const text = (value) => (typeof value === 'string' ? value.trim() : '')
@@ -65,6 +79,10 @@ export function checkProduct(input) {
   if (clean.image && !/^https:\/\/[^\s"'<>]+$/.test(clean.image)) fields.image = 'Use a link that starts with https://.'
   const price = input.price
   if (!Number.isInteger(price) || price < 100 || price > 1_000_000) fields.price = 'Use a price between $1 and $10,000.'
+  const who = PEOPLE.includes(input.who) ? input.who : 'Unisex'
+  const fit = FITS.includes(input.fit) ? input.fit : 'True to size'
+  const was = Number(input.was) || 0
+  if (was && (!Number.isInteger(was) || was <= price || was > 1_000_000)) fields.was = 'The old price has to be higher than the price now. Leave it empty when there is no sale.'
   const colors = (Array.isArray(input.colors) ? input.colors : []).map((color) => ({ name: text(color?.name), hex: text(color?.hex).toLowerCase() }))
   const sizes = (Array.isArray(input.sizes) ? input.sizes : []).map(text).filter(Boolean)
   const twice = (list) => new Set(list.map((value) => variantId(value, ''))).size !== list.length
@@ -79,7 +97,7 @@ export function checkProduct(input) {
   }
   if (Object.keys(fields).length) throw new ShopError(400, 'Some fields need another look.', fields)
   const details = (Array.isArray(input.details) ? input.details : []).map(text).filter(Boolean).slice(0, 6).map((line) => line.slice(0, 120))
-  return { ...clean, price, colors, sizes, stock, details, active: input.active !== false }
+  return { ...clean, who, fit, price, was, colors, sizes, stock, details, active: input.active !== false }
 }
 
 /**
@@ -157,10 +175,11 @@ export function createShop(store, { now = () => new Date(), random = () => globa
     },
 
     /** Checks the bag, takes the pieces out of stock and writes the order. Everything is put back if one is missing. */
-    async placeOrder({ items, address, email, userId = null }) {
+    async placeOrder({ items, address, email, extras, userId = null }) {
       const contact = check({ email }, { email: { label: 'your email', email: true } })
       const place = checkAddress(address)
       const lines = await readBag(items)
+      const added = readExtras(extras, priceOrder(lines).subtotal)
       const taken = []
       for (const line of lines) {
         if (await store.products.take(line.slug, line.variant, line.quantity)) { taken.push(line); continue }
@@ -171,8 +190,8 @@ export function createShop(store, { now = () => new Date(), random = () => globa
       const at = now()
       try {
         return await store.orders.insert({
-          number: `NF-${random().replace(/[^a-z0-9]/gi, '').slice(0, 8).toUpperCase()}`, key: random(), userId, email: contact.email, address: place, lines,
-          ...priceOrder(lines), status: 'pending', history: [{ status: 'pending', at: at.toISOString() }], createdAt: at.toISOString(), holdUntil: new Date(at.getTime() + HOLD_MINUTES * 60_000).toISOString(),
+          number: `BR-${random().replace(/[^a-z0-9]/gi, '').slice(0, 8).toUpperCase()}`, key: random(), userId, email: contact.email, address: place, lines,
+          ...added, ...priceOrder(lines, added), status: 'pending', history: [{ status: 'pending', at: at.toISOString() }], createdAt: at.toISOString(), holdUntil: new Date(at.getTime() + HOLD_MINUTES * 60_000).toISOString(),
         })
       } catch (error) { await release(lines); throw error }
     },

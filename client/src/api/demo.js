@@ -1,9 +1,10 @@
 // The same rules as the server, with the browser's storage instead of a database and nobody else around.
 import { CATALOG, variantId } from '../../../shared/catalog.js'
 import { memoryStore } from '../../../shared/memory-store.js'
+import { forget } from '../use-kept.js'
 import { ShopError, check, checkAddress, createShop, priceOrder } from '../../../shared/shop.js'
 
-const PLACE = 'north-form-demo-2'
+const PLACE = 'bregu-demo'
 const HOUR = 3_600_000
 const HOME = { id: 'home', recipient: 'Sam Demo', line1: 'Example Street 12', city: 'Tirana', postalCode: '1001', country: 'Albania' }
 const SAM = { name: 'Sam Demo', email: 'sam@example.com', role: 'customer', addresses: [HOME] }
@@ -11,7 +12,7 @@ const SAM = { name: 'Sam Demo', email: 'sam@example.com', role: 'customer', addr
 /** A few days of business, so the owner side has something to show. */
 function firstOrders() {
   const people = [['Sam Demo', 'Tirana', 'Albania'], ['Mira Example', 'Vienna', 'Austria'], ['Jon Sample', 'Milan', 'Italy'], ['Lena Test', 'Berlin', 'Germany'], ['Ari Placeholder', 'Athens', 'Greece'], ['Noa Example', 'Lisbon', 'Portugal'], ['Sam Demo', 'Tirana', 'Albania']]
-  const bags = [[['cotton-shirt', 0, 2, 1], ['merino-scarf', 0, 0, 1]], [['slip-dress', 0, 1, 1]], [['wide-leg-trouser', 0, 2, 1], ['jersey-tank', 0, 2, 2]], [['leather-tote', 0, 0, 1]], [['knit-cardigan', 0, 1, 1], ['merino-scarf', 0, 0, 1]], [['utility-overshirt', 0, 3, 1]], [['relaxed-blazer', 0, 3, 1]]]
+  const bags = [[['cotton-shirt', 0, 2, 1], ['merino-scarf', 0, 0, 1]], [['crew-cardigan', 0, 1, 1], ['polka-skirt', 0, 1, 1]], [['linen-shirt', 0, 2, 1], ['tailored-trouser', 0, 1, 1]], [['leather-tote', 0, 0, 1]], [['knit-cardigan', 0, 1, 1], ['merino-scarf', 0, 0, 1]], [['chelsea-boots', 0, 3, 1]], [['wool-coat', 0, 2, 1]]]
   const states = [['paid'], ['paid'], ['paid', 'packed'], ['paid', 'packed', 'shipped'], ['paid', 'packed', 'shipped', 'delivered'], ['paid', 'cancelled'], ['paid', 'packed', 'shipped', 'delivered']]
   const hours = [2, 7, 26, 52, 98, 121, 240]
   return people.map(([recipient, city, country], index) => {
@@ -22,7 +23,7 @@ function firstOrders() {
     })
     const history = ['pending', ...states[index]].map((status, step) => ({ status, at: new Date(start + step * Math.min(9, hours[index] / 6) * HOUR).toISOString() }))
     return {
-      number: `NF-DEMO${String(1000 + index * 37)}`, key: 'demo', userId: recipient === 'Sam Demo' ? 'demo' : null, email: `${recipient.split(' ')[0].toLowerCase()}@example.com`,
+      number: `BR-DEMO${String(1000 + index * 37)}`, key: 'demo', userId: recipient === 'Sam Demo' ? 'demo' : null, email: `${recipient.split(' ')[0].toLowerCase()}@example.com`,
       address: { recipient, line1: `Example Street ${index + 3}`, city, postalCode: String(1001 + index), country }, lines, ...priceOrder(lines), status: states[index].at(-1), history, payment: 'demo', createdAt: history[0].at, holdUntil: history[0].at,
     }
   })
@@ -68,5 +69,5 @@ export const api = {
   setStatus: async (number, status) => { owner(); return shop.setStatus(number, status) },
 
   contact: async (input) => { check(input, { name: { label: 'your name', max: 80 }, email: { label: 'your email', email: true }, message: { label: 'the message', max: 4000 } }) },
-  startOver: () => { try { window.localStorage.removeItem(PLACE); window.localStorage.removeItem('north-form-bag-2'); window.localStorage.removeItem('north-form-saved-2') } catch { /* nothing was kept */ } window.location.hash = ''; window.location.reload() },
+  startOver: () => { try { forget() } catch { /* nothing was kept */ } window.location.hash = ''; window.location.reload() },
 }

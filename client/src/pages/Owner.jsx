@@ -4,6 +4,7 @@ import { NEXT, inStock, money } from '../../../shared/shop.js'
 import { api } from '../api/index.js'
 import { Picture } from '../components/Picture.jsx'
 import { Status, moment } from '../components/OrderBits.jsx'
+import { Price } from '../components/Price.jsx'
 import { useShop } from '../shop-context.jsx'
 import { useTitle } from '../use-title.js'
 
@@ -57,8 +58,8 @@ export default function Owner() {
               <li key={product.slug} className={product.active ? undefined : 'hidden'}>
                 <Link to={`/owner/${product.slug}`}>
                   <span className="frame"><Picture item={product} /></span>
-                  <span><b>{product.name}</b><small>{product.active ? product.category : 'Hidden from the shop'}</small></span>
-                  <span>{money(product.price)}</span>
+                  <span><b>{product.name}</b><small>{product.active ? `${product.category}, ${(product.who ?? 'Unisex').toLowerCase()}` : 'Hidden from the shop'}</small></span>
+                  <span><Price product={product} /></span>
                   <span>{inStock(product)} left{out > 0 && <small>{out} {out === 1 ? 'size' : 'sizes'} sold out</small>}</span>
                 </Link>
               </li>
@@ -79,7 +80,7 @@ function OrderRow({ order, onMove }) {
     <li>
       <div><b><Link to={`/order/${order.number}?key=${order.key}`}>{order.number}</Link></b><small>{moment(order.createdAt)}</small></div>
       <div><b>{order.address.recipient}</b><small>{order.address.city}, {order.address.country}</small></div>
-      <ul>{order.lines.map((line) => <li key={line.slug + line.variant}>{line.quantity} &times; {line.name} <small>{line.color}, {line.size}</small></li>)}</ul>
+      <ul>{order.lines.map((line) => <li key={line.slug + line.variant}>{line.quantity} &times; {line.name} <small>{line.color}, {line.size}</small></li>)}{(order.wrap || order.speed === 'express') && <li className="flags">{order.speed === 'express' && <b>Express</b>}{order.wrap && <b>Gift wrap</b>}{order.note && <small>&ldquo;{order.note}&rdquo;</small>}</li>}</ul>
       <strong>{money(order.total)}</strong>
       <Status value={order.status} />
       <div className="acts">

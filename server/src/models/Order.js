@@ -12,7 +12,13 @@ const schema = new mongoose.Schema({
   address: { _id: false, recipient: String, line1: String, city: String, postalCode: String, country: String },
   // The name and price are copied, so an old order does not change when the product does.
   lines: [line],
+  code: { type: String, default: '' },
+  speed: { type: String, default: 'standard' },
+  wrap: { type: Boolean, default: false },
+  note: { type: String, default: '' },
   subtotal: Number,
+  discount: { type: Number, default: 0 },
+  wrapping: { type: Number, default: 0 },
   shipping: Number,
   total: Number,
   status: { type: String, enum: ['pending', 'paid', 'packed', 'shipped', 'delivered', 'cancelled'], required: true, index: true },

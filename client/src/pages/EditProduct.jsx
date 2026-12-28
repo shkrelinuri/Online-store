@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
-import { CATEGORIES, GARMENTS, variantId } from '../../../shared/catalog.js'
+import { CATEGORIES, FITS, GARMENTS, PEOPLE, variantId } from '../../../shared/catalog.js'
 import { api } from '../api/index.js'
 import { Field, useForm } from '../components/Form.jsx'
 import { Garment } from '../components/Garment.jsx'
@@ -9,8 +9,8 @@ import { Picture } from '../components/Picture.jsx'
 import { useShop } from '../shop-context.jsx'
 import { useTitle } from '../use-title.js'
 
-const NEW = { name: '', description: '', category: 'Tops', garment: 'shirt', image: '', label: '', price: '', colors: [{ name: 'Sky', hex: '#a9c6df' }], sizes: 'XS, S, M, L, XL', stock: {}, details: '', active: true }
-const toForm = (product) => ({ ...product, image: product.image ?? '', label: product.label ?? '', price: String(product.price / 100), sizes: product.sizes.join(', '), details: (product.details ?? []).join('\n') })
+const NEW = { name: '', description: '', category: 'Tops', garment: 'shirt', image: '', label: '', who: 'Women', fit: 'True to size', was: '', price: '', colors: [{ name: 'Sky', hex: '#a9c6df' }], sizes: 'XS, S, M, L, XL', stock: {}, details: '', active: true }
+const toForm = (product) => ({ ...product, image: product.image ?? '', label: product.label ?? '', who: product.who ?? 'Unisex', fit: product.fit ?? 'True to size', was: product.was ? String(product.was / 100) : '', price: String(product.price / 100), sizes: product.sizes.join(', '), details: (product.details ?? []).join('\n') })
 const sizesOf = (text) => text.split(',').map((size) => size.trim()).filter(Boolean)
 
 export default function EditProduct() {
@@ -31,7 +31,8 @@ function Editor({ product }) {
   // What the owner saw when the page opened, so sales in the meantime are not overwritten.
   const [seen, setSeen] = useState(product?.stock)
   const form = useForm(product ? toForm(product) : NEW, async (values) => {
-    const input = { ...values, price: Math.round(Number(String(values.price).replace(',', '.')) * 100), sizes: sizesOf(values.sizes), details: values.details.split('\n'), seen }
+    const cents = (value) => Math.round(Number(String(value).replace(',', '.')) * 100)
+    const input = { ...values, price: cents(values.price), was: cents(values.was), sizes: sizesOf(values.sizes), details: values.details.split('\n'), seen }
     const saved = await (product ? api.changeProduct(product.slug, input) : api.addProduct(input))
     await loadProducts()
     if (!product) navigate(`/owner/${saved.slug}`, { replace: true })
@@ -58,13 +59,15 @@ function Editor({ product }) {
       <div className="editor-look">
         <div className="frame"><Picture item={{ image: values.image.startsWith('https://') ? values.image : '', garment: values.garment }} color={values.colors[look]?.hex ?? '#a9c6df'} eager /></div>
         <Field label="Link to a photo" type="url" hint="Leave it empty to use the drawing." {...form.bind('image')} />
-        <fieldset className="shapes"><legend>Drawing, for when there is no photo</legend>{GARMENTS.map((shape) => <label key={shape} title={shape}><input type="radio" name="garment" value={shape} checked={values.garment === shape} onChange={() => set('garment', shape)} aria-label={shape} /><Garment shape={shape} color={values.colors[look]?.hex ?? '#a9c6df'} /></label>)}</fieldset>
+        <fieldset className="shapes"><legend>Drawing, for when there is no photo</legend>{GARMENTS.map((shape) => <label key={shape} title={shape}><input type="radio" name="garment" value={shape} checked={values.garment === shape} onChange={() => set('garment', shape)} aria-label={shape} />{shape === 'none' ? <span className="no-shape">None</span> : <Garment shape={shape} color={values.colors[look]?.hex ?? '#a9c6df'} />}</label>)}</fieldset>
       </div>
       <div className="editor-fields">
         <Field label="Name" {...form.bind('name')} />
         <Field label="Description" lines={3} {...form.bind('description')} />
         <Field label="Details, one on each line" lines={3} hint="Material, length, washing." {...form.bind('details')} />
         <div className="two"><Field label="Price in dollars" inputMode="decimal" {...form.bind('price')} /><Field label="Category" options={CATEGORIES} {...form.bind('category')} /></div>
+        <div className="two"><Field label="Price before the sale" inputMode="decimal" hint="Leave it empty when there is no sale." {...form.bind('was')} /><Field label="For" options={PEOPLE} {...form.bind('who')} /></div>
+        <Field label="Fit" options={FITS} {...form.bind('fit')} />
         <Field label="Label on the photo" hint="Such as Bestseller. New arrival also puts it under New arrivals." {...form.bind('label')} />
         <fieldset className="colors">
           <legend>Colours</legend>

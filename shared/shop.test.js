@@ -15,8 +15,28 @@ test('every colour and size of the first products has a stock count', () => {
 })
 
 test('delivery is free from $150', () => {
-  assert.deepEqual(priceOrder([{ price: 14999, quantity: 1 }]), { subtotal: 14999, shipping: 800, total: 15799 })
-  assert.deepEqual(priceOrder([{ price: 7500, quantity: 2 }]), { subtotal: 15000, shipping: 0, total: 15000 })
+  assert.deepEqual(priceOrder([{ price: 14999, quantity: 1 }]), { subtotal: 14999, discount: 0, wrapping: 0, shipping: 800, total: 15799 })
+  assert.deepEqual(priceOrder([{ price: 7500, quantity: 2 }]), { subtotal: 15000, discount: 0, wrapping: 0, shipping: 0, total: 15000 })
+})
+
+test('codes, wrapping and express change the total', () => {
+  const lines = [{ price: 10000, quantity: 1 }]
+  assert.equal(priceOrder(lines, { code: 'welcome10', wrap: true, speed: 'express' }).total, 10000 - 1000 + 500 + 1800)
+  assert.equal(priceOrder(lines, { code: 'COAST15' }).discount, 0)
+  assert.equal(priceOrder([{ price: 30000, quantity: 1 }], { code: 'COAST15' }).discount, 4500)
+  for (const code of ['nope', 'constructor', '__proto__', { off: 1 }, null]) assert.equal(priceOrder(lines, { code }).discount, 0)
+})
+
+test('the order keeps what was added, and drops what is not known', async () => {
+  const { shop } = open()
+  const order = await buy(shop, [blazer], { extras: { code: 'WELCOME10', wrap: true, note: 'For you', speed: 'teleport', total: 1 } })
+  assert.deepEqual([order.code, order.wrap, order.note, order.speed, order.total], ['WELCOME10', true, 'For you', 'standard', 16800 - 1680 + 500])
+})
+
+test('an old price has to be higher than the price', async () => {
+  const { shop } = open()
+  await assert.rejects(shop.addProduct({ ...vest, was: 9000 }), (error) => Boolean(error.fields.was))
+  assert.equal((await shop.addProduct({ ...vest, was: 12000 })).was, 12000)
 })
 
 test('an order takes stock and keeps the price from the shop', async () => {

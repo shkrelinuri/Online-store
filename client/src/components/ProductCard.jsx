@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom'
-import { inStock, money } from '../../../shared/shop.js'
+import { inStock } from '../../../shared/shop.js'
+import { views } from '../photos.js'
 import { useShop } from '../shop-context.jsx'
 import { Picture } from './Picture.jsx'
+import { Price, percent } from './Price.jsx'
 
 export function Heart({ slug, name }) {
   const { saved, toggleSaved } = useShop()
@@ -14,15 +16,24 @@ export function Heart({ slug, name }) {
 }
 
 export function ProductCard({ product }) {
+  const { setQuick } = useShop()
   const left = inStock(product)
   const address = `/shop/${product.slug}`
+  const detail = views(product.image)[1]
   return (
     <li className={left ? 'card' : 'card gone'}>
-      <Link to={address} className="frame" tabIndex={-1} aria-hidden="true"><Picture item={product} />{(product.label || !left) && <span className="label">{left ? product.label : 'Sold out'}</span>}</Link>
-      <Heart slug={product.slug} name={product.name} />
+      <div className="card-picture">
+        <Link to={address} className="frame" tabIndex={-1} aria-hidden="true">
+          <Picture item={product} />
+          {detail && <img className="photo detail" src={detail} alt="" loading="lazy" />}
+          {(product.was || product.label || !left) && <span className={product.was && left ? 'label sale' : 'label'}>{!left ? 'Sold out' : percent(product) || product.label}</span>}
+        </Link>
+        <Heart slug={product.slug} name={product.name} />
+        <button type="button" className="quick-button" aria-label={`Quick view of ${product.name}`} onClick={() => setQuick(product)}>Quick view</button>
+      </div>
       <div className="card-text">
-        <div><h3><Link to={address}>{product.name}</Link></h3><p>{left === 0 ? 'Currently unavailable' : left < 10 ? `Only ${left} left` : `${left} available`}</p></div>
-        <strong>{money(product.price)}</strong>
+        <div><h3><Link to={address}>{product.name}</Link></h3><p>{left === 0 ? 'Currently unavailable' : left < 10 ? `Only ${left} left` : <span className="swatches" aria-label={product.colors.map(({ name }) => name).join(', ')} role="img">{product.colors.map(({ name, hex }) => <i key={name} style={{ background: hex }} />)}</span>}</p></div>
+        <Price product={product} />
       </div>
     </li>
   )

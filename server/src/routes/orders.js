@@ -11,8 +11,8 @@ export function orderRoutes({ shop, payments, slow }) {
   /** Keeps the pieces for this person and sends them to the payment page. */
   routes.post('/', slow, async (request, response) => {
     if (!payments) throw new ShopError(503, 'Checkout is closed at the moment. Your bag is kept.')
-    const { items, address, email } = request.body ?? {}
-    const order = await shop.placeOrder({ items, address, email, userId: request.user ? String(request.user._id) : null })
+    const { items, address, email, extras } = request.body ?? {}
+    const order = await shop.placeOrder({ items, address, email, extras: extras ?? undefined, userId: request.user ? String(request.user._id) : null })
     try {
       const url = await payments.open(order)
       response.status(201).json({ url, number: order.number })

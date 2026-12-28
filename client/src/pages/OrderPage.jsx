@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { leftOf } from '../../../shared/shop.js'
 import { api } from '../api/index.js'
 import { BagLines, Totals } from '../components/Bag.jsx'
 import { Nothing } from '../components/Nothing.jsx'
@@ -14,9 +15,10 @@ const NOTES = { pending: 'This page updates by itself once the payment arrives.'
 export function OrderPage() {
   const { number } = useParams()
   const [params] = useSearchParams()
-  const { bag } = useShop()
+  const { bag, products, addToBag } = useShop()
   const [order, setOrder] = useState(undefined)
   const [problem, setProblem] = useState('')
+  const [missed, setMissed] = useState('')
   const key = params.get('key') ?? ''
   useTitle(`Order ${number}`)
   useEffect(() => {
@@ -41,6 +43,16 @@ export function OrderPage() {
 
   if (order === undefined) return <p className="page" role="status">Loading</p>
   if (!order) return <Nothing title="This order can't be opened">{problem || 'Sign in with the account you ordered with, or use the link you got.'}</Nothing>
+  const again = () => {
+    let gone = 0
+    for (const line of order.lines) {
+      const product = products?.find(({ slug, active }) => slug === line.slug && active)
+      const left = product ? leftOf(product, line.color, line.size) : 0
+      if (left) addToBag({ slug: line.slug, color: line.color, size: line.size, quantity: line.quantity, left })
+      else gone += 1
+    }
+    setMissed(gone ? `${gone} of ${order.lines.length} sold out, so we could not add ${gone === 1 ? 'it' : 'them'}.` : '')
+  }
   const reached = (step) => order.history.find(({ status }) => status === step)
   return (
     <section className="page order">
@@ -52,7 +64,9 @@ export function OrderPage() {
         {order.status !== 'cancelled' && <ol className="steps">{STEPS.map((step) => { const done = reached(step); return <li key={step} className={done ? 'done' : undefined} aria-current={order.status === step ? 'step' : undefined}><b>{STATUS[step]}</b><span>{done ? moment(done.at) : ''}</span></li> })}</ol>}
         <h2>{order.status === 'delivered' ? 'Delivered to' : 'Goes to'}</h2>
         <address>{order.address.recipient}<br />{order.address.line1}<br />{order.address.postalCode} {order.address.city}<br />{order.address.country}</address>
-        <Link className="main" to="/shop">Back to the shop</Link>
+        {order.wrap && <><h2>Gift wrap</h2><p>{order.note ? `With your note: "${order.note}"` : 'Without a note.'}</p></>}
+        <div className="row after"><Link className="main" to="/shop">Back to the shop</Link><button type="button" className="other" onClick={again}>Buy it again</button><button type="button" className="link" onClick={() => window.print()}>Print the receipt</button></div>
+        {missed && <p className="hint" role="status">{missed}</p>}
       </div>
       <aside><BagLines lines={order.lines} /><Totals {...order} /></aside>
     </section>

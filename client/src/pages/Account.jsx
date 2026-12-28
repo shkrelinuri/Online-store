@@ -10,7 +10,7 @@ import { ProductCard } from '../components/ProductCard.jsx'
 import { useShop } from '../shop-context.jsx'
 import { useTitle } from '../use-title.js'
 
-const TABS = { overview: ['Overview', <>Welcome <em>back.</em></>], orders: ['Order history', <>Order <em>history.</em></>], saved: ['Favourites', <>Saved <em>pieces.</em></>], details: ['Personal details', <>Personal <em>details.</em></>], addresses: ['Addresses', <>Your <em>addresses.</em></>], ...(!DEMO && { security: ['Security', <>Your <em>security.</em></>] }) }
+const TABS = { overview: ['Overview', <>Welcome <em>back.</em></>], orders: ['Order history', <>Order <em>history.</em></>], saved: ['Favourites', <>Saved <em>pieces.</em></>], details: ['Personal details', <>Personal <em>details.</em></>], sizes: ['Your sizes', <>Your <em>sizes.</em></>], addresses: ['Addresses', <>Your <em>addresses.</em></>], ...(!DEMO && { security: ['Security', <>Your <em>security.</em></>] }) }
 
 export function Account() {
   const { user, setUser, saved, products } = useShop()
@@ -46,6 +46,7 @@ export function Account() {
         {tab === 'orders' && (orders?.length === 0 ? <div className="empty"><h3>No orders yet.</h3><p>Your orders show up here after checkout.</p><Link className="main" to="/shop">Start shopping</Link></div> : <OrderList orders={orders ?? []} />)}
         {tab === 'saved' && (kept.length ? <ul className="grid">{kept.map((product) => <ProductCard key={product.slug} product={product} />)}</ul> : <div className="empty"><h3>Nothing saved yet.</h3><p>Tap the heart on a piece to keep it here.</p><Link className="main" to="/shop">See all pieces</Link></div>)}
         {tab === 'details' && <Details />}
+        {tab === 'sizes' && <Sizes />}
         {tab === 'addresses' && <Addresses />}
         {tab === 'security' && <div className="two"><Password /><Leave /></div>}
       </div>
@@ -78,6 +79,17 @@ function Details() {
       <Result form={form} done="Saved" />
       <button type="submit" className="other" disabled={form.busy}>Save details</button>
     </form>
+  )
+}
+
+const KINDS = { clothes: ['Clothes', ['XS', 'S', 'M', 'L', 'XL']], waist: ['Trousers, waist in inches', ['26', '28', '30', '32', '34', '36', '38']], shoes: ['Shoes, EU', ['39', '40', '41', '42', '43', '44', '45']] }
+function Sizes() {
+  const { sizes, setSizes } = useShop()
+  return (
+    <div className="my-sizes">
+      <p className="lead">Pick them once, and we choose them for you on every piece. They stay in this browser.</p>
+      {Object.entries(KINDS).map(([kind, [label, names]]) => <div key={kind} className="choice"><h2 id={kind}>{label}</h2><div className="sizes" role="group" aria-labelledby={kind}>{names.map((name) => <button key={name} type="button" aria-pressed={sizes[kind] === name} onClick={() => setSizes((now) => ({ ...now, [kind]: now[kind] === name ? undefined : name }))}>{name}</button>)}</div></div>)}
+    </div>
   )
 }
 
