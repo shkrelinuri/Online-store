@@ -31,7 +31,7 @@ function firstOrders() {
 
 const load = () => { try { return JSON.parse(window.localStorage.getItem(PLACE)) } catch { return null } }
 const keep = (part) => { state = { ...state, ...part }; try { window.localStorage.setItem(PLACE, JSON.stringify(state)) } catch { /* Without storage the demo starts over on every visit. */ } }
-let state = load() ?? { products: CATALOG, orders: firstOrders(), user: SAM }
+let state = load() ?? { products: CATALOG, orders: firstOrders(), user: null }
 const shop = createShop(memoryStore(state, ({ products, orders }) => keep({ products, orders })))
 await shop.dropExpired()
 
