@@ -116,7 +116,7 @@ describe('the server', { skip: !uri && 'set MONGO_TEST_URI to run these' }, () =
     const call = visitor()
     await call('POST', '/account/signup', { name: 'Eve', email: 'eve@example.com', password: 'long enough 1', role: 'owner' })
     await call('PATCH', '/account', { name: 'Eve', email: 'owner@example.com', role: 'owner' })
-    for (const [method, path] of [['GET', '/orders/all'], ['POST', '/products'], ['PATCH', '/products/relaxed-blazer'], ['PATCH', '/orders/BR-1']]) {
+    for (const [method, path] of [['GET', '/orders/all'], ['POST', '/products'], ['PATCH', '/products/relaxed-blazer'], ['PATCH', '/orders/OS-1']]) {
       assert.equal((await call(method, path, method === 'GET' ? undefined : {})).status, 403, path)
       assert.equal((await visitor()(method, path, method === 'GET' ? undefined : {})).status, 401, path)
     }

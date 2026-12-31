@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-const START = 'bregu-'
+const START = 'online-store-'
 /** State that is still there after a refresh. */
 export function useKept(name, start) {
   const [value, setValue] = useState(() => { try { return JSON.parse(window.localStorage.getItem(START + name)) ?? start } catch { return start } })

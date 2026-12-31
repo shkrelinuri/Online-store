@@ -189,7 +189,7 @@ export function createShop(store, { now = () => new Date(), random = () => globa
       const at = now()
       try {
         return await store.orders.insert({
-          number: `BR-${random().replace(/[^a-z0-9]/gi, '').slice(0, 8).toUpperCase()}`, key: random(), userId, email: contact.email, address: place, lines,
+          number: `OS-${random().replace(/[^a-z0-9]/gi, '').slice(0, 8).toUpperCase()}`, key: random(), userId, email: contact.email, address: place, lines,
           ...added, ...priceOrder(lines, added), status: 'pending', history: [{ status: 'pending', at: at.toISOString() }], createdAt: at.toISOString(), holdUntil: new Date(at.getTime() + HOLD_MINUTES * 60_000).toISOString(),
         })
       } catch (error) { await release(lines); throw error }

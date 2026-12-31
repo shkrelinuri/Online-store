@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom'
-import { NAME } from '../../../shared/brand.js'
 import { Arrow } from '../components/Arrow.jsx'
 import { DEMO } from '../api/index.js'
 import { useTitle } from '../use-title.js'
@@ -11,7 +10,7 @@ export function About() {
       <div>
         <p className="kicker">About</p>
         <h1>A made&#8209;up shop<br /><em>that works.</em></h1>
-        <p className="lead">{NAME} doesn't sell anything. The name is Albanian for the coast. Nuri Shkreli built it to show how a small online shop works from both sides, for the customer and for the owner.</p>
+        <p className="lead">This shop doesn't sell anything. Nuri Shkreli built it to show how a small online shop works from both sides, for the customer and for the owner.</p>
         <a className="text-link" href="https://github.com/shkrelinuri/Online-store">See the code <Arrow /></a>
       </div>
       <div className="panel">

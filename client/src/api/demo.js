@@ -4,7 +4,7 @@ import { memoryStore } from '../../../shared/memory-store.js'
 import { forget } from '../use-kept.js'
 import { ShopError, check, checkAddress, createShop, priceOrder } from '../../../shared/shop.js'
 
-const PLACE = 'bregu-demo-2'
+const PLACE = 'online-store-demo'
 const HOUR = 3_600_000
 const HOME = { id: 'home', recipient: 'Sam Demo', line1: 'Example Street 12', city: 'Tirana', postalCode: '1001', country: 'Albania' }
 const SAM = { name: 'Sam Demo', email: 'sam@example.com', role: 'customer', addresses: [HOME] }
@@ -23,7 +23,7 @@ function firstOrders() {
     })
     const history = ['pending', ...states[index]].map((status, step) => ({ status, at: new Date(start + step * Math.min(9, hours[index] / 6) * HOUR).toISOString() }))
     return {
-      number: `BR-DEMO${String(1000 + index * 37)}`, key: 'demo', userId: recipient === 'Sam Demo' ? 'demo' : null, email: `${recipient.split(' ')[0].toLowerCase()}@example.com`,
+      number: `OS-DEMO${String(1000 + index * 37)}`, key: 'demo', userId: recipient === 'Sam Demo' ? 'demo' : null, email: `${recipient.split(' ')[0].toLowerCase()}@example.com`,
       address: { recipient, line1: `Example Street ${index + 3}`, city, postalCode: String(1001 + index), country }, lines, ...priceOrder(lines), status: states[index].at(-1), history, payment: 'demo', createdAt: history[0].at, holdUntil: history[0].at,
     }
   })

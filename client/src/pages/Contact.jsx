@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom'
-import { NAME } from '../../../shared/brand.js'
 import { DEMO, api } from '../api/index.js'
 import { Arrow } from '../components/Arrow.jsx'
 import { Field, useForm } from '../components/Form.jsx'
@@ -13,7 +12,7 @@ export function Contact() {
       <div>
         <p className="kicker">We would love to hear from you</p>
         <h1>Let's talk<br /><em>good things.</em></h1>
-        <p className="lead">Questions about a piece, an order, or the world behind {NAME}? Send us a note and we get back to you within two working days.</p>
+        <p className="lead">Questions about a piece, an order, or the shop? Send us a note and we get back to you within two working days.</p>
         <Link className="text-link" to="/help">Delivery, returns and sizes <Arrow /></Link>
       </div>
       <form className="panel" onSubmit={form.submit} noValidate>

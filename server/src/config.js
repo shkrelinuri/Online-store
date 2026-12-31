@@ -14,7 +14,7 @@ export function readConfig(env = process.env) {
     stripeKey: env.STRIPE_SECRET_KEY || '',
     stripeWebhookSecret: env.STRIPE_WEBHOOK_SECRET || '',
     resendKey: env.RESEND_API_KEY || '',
-    mailFrom: env.MAIL_FROM || 'Bregu <onboarding@resend.dev>',
+    mailFrom: env.MAIL_FROM || 'Online Store <onboarding@resend.dev>',
     mailTo: env.MAIL_TO || '',
   }
 }

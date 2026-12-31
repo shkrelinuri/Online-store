@@ -1,6 +1,6 @@
-# Bregu, an online store
+# Online Store
 
-A clothing shop for women and men: 26 products with stock for each colour and size, filters, a lookbook, checkout, order tracking, and an owner side to run it all. The name is Albanian for the coast.
+A clothing shop for women and men: 26 products with stock for each colour and size, filters, a lookbook, checkout, order tracking, and an owner side to run it all.
 
 **[Open the live demo](https://shkrelinuri.github.io/store/)**. You can order with a pretend payment and try the owner side. No sign-up needed.
 
